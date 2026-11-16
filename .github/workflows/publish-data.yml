@@ -3,7 +3,8 @@
 #   https://jordi-munoz.github.io/eleccions-generals-2026/projection.json
 #   https://jordi-munoz.github.io/eleccions-generals-2026/projection.csv
 # If a run fails (no polls, a source down), the files of the last good run
-# stay online.
+# stay online. On scheduled and manual runs it then restarts the app's
+# Hugging Face Space (token in the HF_TOKEN secret).
 
 name: Publish projection data
 
@@ -64,3 +65,16 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # The app reads the polls only when it starts, so restart the Space after
+  # the files are published: app and files then show the same polls, and the
+  # Space never sleeps. Not on pushes: code changes reach the Space by upload.
+  restart-space:
+    needs: deploy
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - run: pip install -U huggingface_hub
+      - run: hf spaces restart jordimunoz/eleccions-generals-2026
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
