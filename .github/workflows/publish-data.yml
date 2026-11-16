@@ -10,7 +10,10 @@ name: Publish projection data
 
 on:
   schedule:
-    - cron: "30 5 * * *"   # 05:30 UTC: 07:30 in Madrid in summer, 06:30 in winter
+    # 23:17 UTC: 00:17 in Madrid in winter, 01:17 in summer. GitHub starts
+    # scheduled runs late (5-8 hours in November 2026), so the files and the
+    # app restart are usually done by early morning in Madrid.
+    - cron: "17 23 * * *"
   workflow_dispatch:         # "Run workflow" button in the Actions tab
   push:
     branches: [main]

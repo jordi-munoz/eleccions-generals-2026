@@ -11,7 +11,7 @@ DEFAULT_NAT_ERR <- 2     # points, for a party at 30%
 DEFAULT_SIGMA   <- 0.12  # provincial deviation, log scale
 SIM_SEED        <- 2026
 
-TREND_HALF_LIFE <- 14  # days after which a poll weighs half in the trend
+TREND_HALF_LIFE <- 7   # days after which a poll weighs half in the trend
 TREND_MIN_POLLS <- 8   # fewer polls than this for a party: no trend
 
 # Trend estimate of each party's national share (percent). A straight line
