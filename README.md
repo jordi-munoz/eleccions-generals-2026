@@ -54,7 +54,8 @@ testthat::test_dir("tests/testthat")
 | `data/provinces.rds` | province map, built by `scripts/prepare_map.R` |
 | `data/aa_prior.csv` | provincial distribution of Adelante Andalucía (Andalusian regional election) |
 | `PROV_02_*/` | results by province, Ministerio del Interior (2023 is used by the app; 2019 for calibration) |
-| `scripts/deploy.R` | publishes to Posit Connect Cloud |
+| `scripts/deploy.R` | publishes the app to its Hugging Face Space |
+| `space/` | the Space's own `Dockerfile` and `README.md` (settings header) |
 | `scripts/export_data.R` | writes the data files without the app (run daily by the GitHub Action) |
 | `scripts/export_polls_chart.R` | writes the poll chart data to `export/polls_chart.csv` locally |
 | `tests/` | testthat tests |
