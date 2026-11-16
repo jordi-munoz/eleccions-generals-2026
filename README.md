@@ -2,7 +2,7 @@
 
 A Shiny app that turns national polls into a seat projection, province by province, for the Spanish general election of 29 November 2026. Interface in English, Catalan and Spanish.
 
-**Live app:** https://01a134f6-f370-5588-3fa4-78361b68e2a7.share.connect.posit.cloud/
+**Live app:** https://jordimunoz-eleccions-generals-2026.hf.space/
 
 ## How it works
 

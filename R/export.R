@@ -6,7 +6,7 @@
 # uncertainty settings.
 
 EXPORT_FILES <- c(json = "projection.json", csv = "projection.csv")
-APP_URL      <- "https://01a134f6-f370-5588-3fa4-78361b68e2a7.share.connect.posit.cloud/"
+APP_URL      <- "https://jordimunoz-eleccions-generals-2026.hf.space/"
 EXPORT_LANG  <- "es"  # language of the party names in the rows
 
 # What each field of a row means; copied into the JSON so that it documents
