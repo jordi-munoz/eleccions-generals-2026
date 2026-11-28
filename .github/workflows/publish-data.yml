@@ -2,6 +2,8 @@
 # publishes projection.json and projection.csv on GitHub Pages:
 #   https://jordi-munoz.github.io/eleccions-generals-2026/projection.json
 #   https://jordi-munoz.github.io/eleccions-generals-2026/projection.csv
+# It also publishes the analysis pages rendered by hand in analysis/*.html
+# (see scripts/export_data.R).
 # If a run fails (no polls, a source down), the files of the last good run
 # stay online. On scheduled and manual runs it then restarts the app's
 # Hugging Face Space (token in the HF_TOKEN secret).
@@ -20,6 +22,7 @@ on:
     paths:
       - "R/**"
       - "scripts/export_data.R"
+      - "analysis/*.html"
       - "data/aa_prior.csv"
       - "PROV_02_202307_1/**"
       - ".github/workflows/publish-data.yml"

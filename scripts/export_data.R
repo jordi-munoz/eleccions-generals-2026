@@ -28,6 +28,21 @@ if (!write_csv_utf8(chart, file.path(out, "polls_chart.csv"))) {
   stop("Could not write polls_chart.csv to ", out)
 }
 
+# Analysis pages rendered by hand from analysis/*.qmd (self-contained HTML),
+# published as they are next to the data files.
+PAGES <- c("escons-en-joc.html" = "Escons en joc: on es decideixen les eleccions (in Catalan)")
+pages <- PAGES[file.exists(file.path("analysis", names(PAGES)))]
+for (p in names(pages)) {
+  if (!file.copy(file.path("analysis", p), file.path(out, p), overwrite = TRUE)) {
+    stop("Could not copy ", p, " to ", out)
+  }
+}
+pages_html <- paste0(
+  sprintf('  <li><a href="%s">%s</a></li>\n', names(pages), pages),
+  collapse = ""
+)
+pages_html <- if (length(pages)) paste0("<p>Analysis:</p>\n<ul>\n", pages_html, "</ul>\n") else ""
+
 # A small landing page listing the files.
 meta <- jsonlite::fromJSON(rawToChar(proj$bytes$json))$meta
 page <- sprintf(
@@ -54,16 +69,16 @@ morning from the latest polls.</p>
       app, with each poll (series <code>poll</code>) and the daily trend curve
       of each party (series <code>trend</code>)</li>
 </ul>
-<p>Last update: %s. Polls: %s (%d polls, fieldwork up to %s).</p>
+%s<p>Last update: %s. Polls: %s (%d polls, fieldwork up to %s).</p>
 <p>Code and method: <a href="%s">%s</a>.
 Jordi Muñoz, Universitat de Barcelona.</p>
 </body></html>
-', APP_URL, meta$generated_at, meta$polls$source, meta$polls$n_polls,
+', APP_URL, pages_html, meta$generated_at, meta$polls$source, meta$polls$n_polls,
   meta$polls$last_fieldwork_end, REPO_URL, sub("^https://", "", REPO_URL)
 )
 writeLines(enc2utf8(page), file.path(out, "index.html"), useBytes = TRUE)
 
-written <- paste(c(EXPORT_FILES, "polls_chart.csv", "index.html"),
+written <- paste(c(EXPORT_FILES, "polls_chart.csv", names(pages), "index.html"),
                  collapse = ", ")
 cat("Wrote", written, "to", out, "\n")
 cat(

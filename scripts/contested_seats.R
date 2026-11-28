@@ -1,0 +1,139 @@
+# Which districts are in play under the default projection (trend estimate),
+# and between which parties. Runs the same projection as the app and the daily
+# data files, then compares each Monte Carlo draw with the central projection.
+# Run from the project root:
+#   Rscript scripts/contested_seats.R [output folder, default analysis/data]
+# Writes, in that folder:
+#   provinces.csv          one row per district
+#   pairs.csv              one row per district and pair of parties
+#   pair_totals.csv        pairs of parties, summed over Spain
+#   national.csv           seats per party: central, mean and 90% interval
+#   bloc_distribution.csv  simulated seats of PP + Vox + SALF
+#   meta.json              polls and settings behind the run
+# analysis/escons-en-joc.qmd reads these files.
+
+out <- commandArgs(trailingOnly = TRUE)[1]
+if (is.na(out)) out <- file.path("analysis", "data")
+
+for (f in list.files("R", pattern = "[.]R$", full.names = TRUE)) {
+  source(f, encoding = "UTF-8")
+}
+
+RIGHT <- c("PP", "VOX", "SALF")  # in Navarra PP is the UPN-PP list
+LANG <- "ca"
+
+base <- build_baseline()
+pl <- load_polls()
+if (nrow(pl$polls) == 0) stop("No polls in the last ", WINDOW_DAYS, " days")
+est <- poll_estimates(pl, base)
+proj <- default_projection(base, pl, est)
+sim <- proj$sim
+
+cols <- sim$cols
+lab <- function(code, cpro = NULL) party_label(base$info, code, LANG, cpro)
+S <- dim(sim$sim_seats)[1]
+right_j <- match(RIGHT, cols)
+
+prov <- vector("list", length(base$cpro))
+pairs <- list()
+for (i in seq_along(base$cpro)) {
+  cp <- base$cpro[i]
+  c0 <- sim$seats[i, ]
+  D <- sweep(sim$sim_seats[, i, ], 2, c0)
+  gain <- pmax(D, 0)
+  loss <- pmax(-D, 0)
+  moved <- rowSums(gain)
+  ls <- last_seat(sim, base, i)
+  rb <- rowSums(sim$sim_seats[, i, right_j, drop = FALSE])
+  rb0 <- sum(c0[right_j])
+  alloc <- sort(c0[c0 > 0], decreasing = TRUE)
+  prov[[i]] <- data.frame(
+    cpro = cp, province = base$name[i], ccaa = base$ccaa[i], seats = base$seats[i],
+    central = paste(lab(names(alloc), cp), alloc, collapse = ", "),
+    p_same = mean(moved == 0), exp_moved = mean(moved),
+    last_winner = lab(ls$winner, cp), next_in_line = lab(ls$runner, cp),
+    gap_pts = ls$gap, gap_votes = round(ls$gap / 100 * base$valid[i]),
+    right_central = rb0, p_right_up = mean(rb > rb0), p_right_down = mean(rb < rb0),
+    stringsAsFactors = FALSE
+  )
+  # For each pair (a, b): share of draws in which a gains and b loses a seat
+  # against the central projection, and the other way round. Expected seats
+  # moved between them: losses of one times gains of the other, over the
+  # seats moved in that draw.
+  lost <- which(colSums(loss) > 0)
+  won <- which(colSums(gain) > 0)
+  for (a in union(lost, won)) for (b in union(lost, won)) {
+    if (cols[a] >= cols[b]) next
+    a_takes <- mean(gain[, a] > 0 & loss[, b] > 0)
+    b_takes <- mean(gain[, b] > 0 & loss[, a] > 0)
+    if (a_takes + b_takes == 0) next
+    flow <- (loss[, a] * gain[, b] + loss[, b] * gain[, a]) / pmax(moved, 1)
+    pairs[[length(pairs) + 1]] <- data.frame(
+      cpro = cp, province = base$name[i], code_a = cols[a], code_b = cols[b],
+      party_a = lab(cols[a], cp), party_b = lab(cols[b], cp),
+      a_takes = a_takes, b_takes = b_takes, p_any = a_takes + b_takes,
+      exp_seats = sum(flow) / S,
+      cross_bloc = (cols[a] %in% RIGHT) != (cols[b] %in% RIGHT),
+      stringsAsFactors = FALSE
+    )
+  }
+}
+prov <- do.call(rbind, prov)
+prov <- prov[order(-prov$exp_moved), ]
+pairs <- do.call(rbind, pairs)
+pairs <- pairs[order(-pairs$p_any), ]
+
+# National names for the totals (Frente Amplio's Canarian name and UPN-PP
+# fold into their national party).
+pairs$pair <- paste(lab(pairs$code_a), "–", lab(pairs$code_b))
+totals <- aggregate(exp_seats ~ pair + code_a + code_b + cross_bloc, pairs, sum)
+totals <- totals[order(-totals$exp_seats), ]
+
+draws <- apply(sim$sim_seats, c(1, 3), sum)
+keep <- colSums(sim$seats) > 0 | colMeans(draws) >= 0.5
+national <- data.frame(
+  party_code = cols[keep], party = lab(cols[keep]),
+  colour = base$info[cols[keep], "colour"],
+  seats_central = colSums(sim$seats)[keep],
+  seats_mean = colMeans(draws)[keep],
+  seats_lo90 = apply(draws[, keep], 2, quantile, 0.05, type = 1),
+  seats_hi90 = apply(draws[, keep], 2, quantile, 0.95, type = 1),
+  stringsAsFactors = FALSE
+)
+national <- national[order(-national$seats_central), ]
+
+right_nat <- rowSums(draws[, right_j])
+bloc <- as.data.frame(table(seats = right_nat), stringsAsFactors = FALSE)
+bloc$seats <- as.integer(bloc$seats)
+names(bloc)[2] <- "draws"
+
+stamp <- function(t) format(t, "%Y-%m-%dT%H:%M:%S%z", tz = TIME_ZONE)
+meta <- list(
+  generated_at = stamp(Sys.time()),
+  poll_source = pl$source,
+  n_polls = nrow(pl$polls),
+  n_pollsters = sum(pl$in_avg),
+  first_fieldwork_end = format(min(pl$polls$date)),
+  last_fieldwork_end = format(max(pl$polls$date)),
+  simulations = S,
+  national_error_points_at_30pct = DEFAULT_NAT_ERR,
+  provincial_deviation_pct = 100 * DEFAULT_SIGMA,
+  seed = SIM_SEED,
+  right_bloc = RIGHT,
+  majority = MAJORITY,
+  right_central = sum(colSums(sim$seats)[right_j]),
+  ppvox_p_majority = mean(rowSums(draws[, match(c("PP", "VOX"), cols)]) >= MAJORITY)
+)
+
+dir.create(out, showWarnings = FALSE, recursive = TRUE)
+files <- list(provinces = prov, pairs = pairs, pair_totals = totals,
+              national = national, bloc_distribution = bloc)
+for (nm in names(files)) {
+  if (!write_csv_utf8(files[[nm]], file.path(out, paste0(nm, ".csv")))) {
+    stop("Could not write ", nm, ".csv to ", out)
+  }
+}
+writeLines(enc2utf8(jsonlite::toJSON(meta, auto_unbox = TRUE, pretty = TRUE)),
+           file.path(out, "meta.json"), useBytes = TRUE)
+cat("Polls:", pl$source, nrow(pl$polls), "up to", meta$last_fieldwork_end, "\n")
+cat("Wrote", paste0(names(files), ".csv", collapse = ", "), "and meta.json to", out, "\n")

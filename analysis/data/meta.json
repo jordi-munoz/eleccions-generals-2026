@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-11-28T13:02:11+0100",
+  "poll_source": "wikipedia",
+  "n_polls": 150,
+  "n_pollsters": 27,
+  "first_fieldwork_end": "2026-08-28",
+  "last_fieldwork_end": "2026-11-26",
+  "simulations": 1000,
+  "national_error_points_at_30pct": 2,
+  "provincial_deviation_pct": 12,
+  "seed": 2026,
+  "right_bloc": ["PP", "VOX", "SALF"],
+  "majority": 176,
+  "right_central": 191,
+  "ppvox_p_majority": 0.907
+}

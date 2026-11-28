@@ -1,0 +1,53 @@
+"cpro","province","ccaa","seats","central","p_same","exp_moved","last_winner","next_in_line","gap_pts","gap_votes","right_central","p_right_up","p_right_down"
+"08","Barcelona","Cataluña",32,"PSOE 12, ERC 6, PP 5, Vox 4, Front Ampli 3, Junts 2",0.016,2.537,"PP","PSOE",0.808122829739004,21556,9,0.128,0.633
+"28","Madrid","Comunidad de Madrid",38,"PP 16, PSOE 11, Vox 8, Front Ampli 3",0.06,1.848,"PSOE","Vox",0.801718268859916,28931,24,0.427,0.289
+"41","Sevilla","Andalucía",12,"PP 4, PSOE 4, Vox 2, Adelante And. 2",0.135,1.079,"Adelante And.","Front Ampli",0.0733286007287712,777,6,0.126,0.35
+"46","València/Valencia","Comunitat Valenciana",16,"PP 6, PSOE 5, Vox 4, Compromís-Front Valencià 1",0.187,1.067,"PP","Compromís-Front Valencià",0.0816409795065712,1173,10,0.034,0.641
+"48","Bizkaia","País Vasco",8,"PSOE 3, EAJ-PNV 2, EH Bildu 2, PP 1",0.237,1.001,"PSOE","EH Bildu",5.56692505236524,33941,1,0.073,0.08
+"17","Girona","Cataluña",6,"PSOE 2, ERC 2, Vox 1, Junts 1",0.2,0.977,"ERC","PP",1.05200024797164,3398,1,0.184,0.29
+"25","Lleida","Cataluña",4,"PSOE 2, ERC 1, Junts 1",0.217,0.921,"PSOE","ERC",1.83505485505475,3386,0,0.345,0
+"29","Málaga","Andalucía",11,"PP 4, PSOE 3, Vox 3, Adelante And. 1",0.246,0.878,"Vox","PP",3.17461335710771,25027,7,0.072,0.448
+"20","Gipuzkoa","País Vasco",6,"EH Bildu 3, PSOE 2, EAJ-PNV 1",0.274,0.852,"EH Bildu","PP",1.79676247606089,6767,0,0.293,0
+"35","Las Palmas","Canarias",8,"PP 3, PSOE 3, Vox 2",0.252,0.808,"PP","Nueva Canarias",0.292944209248783,1551,5,0.008,0.625
+"11","Cádiz","Andalucía",8,"PP 3, PSOE 2, Vox 2, Adelante And. 1",0.293,0.795,"PP","PSOE",1.8841917548252,12004,5,0.008,0.634
+"03","Alacant/Alicante","Comunitat Valenciana",12,"PP 4, PSOE 4, Vox 3, Compromís-Front Valencià 1",0.295,0.793,"PSOE","PP",2.35110013737904,21141,7,0.445,0.052
+"30","Murcia","Región de Murcia",10,"PP 4, Vox 4, PSOE 2",0.297,0.746,"Vox","PSOE",0.246923019095306,1846,8,0.005,0.392
+"15","A Coruña","Galicia",8,"PP 4, PSOE 3, BNG 1",0.321,0.742,"PSOE","PP",2.77877223272565,18832,4,0.276,0.095
+"07","Illes Balears","Illes Balears",8,"PP 3, PSOE 3, Vox 2",0.32,0.715,"PSOE","Front Ampli",0.111307204212702,560,5,0.164,0.123
+"43","Tarragona","Cataluña",6,"PSOE 2, ERC 2, PP 1, Vox 1",0.334,0.709,"ERC","PSOE",0.764596568806268,2814,2,0.02,0.161
+"36","Pontevedra","Galicia",7,"PP 3, PSOE 3, BNG 1",0.382,0.65,"PSOE","PP",1.23119852495693,7056,3,0.399,0.024
+"01","Araba/Álava","País Vasco",4,"PSOE 2, PP 1, EH Bildu 1",0.498,0.593,"PSOE","EAJ-PNV",3.05387016551623,5164,1,0.017,0.094
+"18","Granada","Andalucía",7,"PP 3, PSOE 2, Vox 2",0.453,0.577,"PP","PSOE",4.05015489770014,20366,5,0.003,0.502
+"10","Cáceres","Extremadura",4,"PSOE 2, PP 1, Vox 1",0.439,0.562,"PSOE","PP",0.105809366617676,250,2,0.382,0.002
+"22","Huesca","Aragón",3,"PP 1, PSOE 1, Vox 1",0.465,0.535,"Vox","PP",0.549693633196252,659,2,0.001,0.113
+"14","Córdoba","Andalucía",6,"PP 3, PSOE 2, Vox 1",0.476,0.532,"PP","Adelante And.",1.60541244264365,7202,4,0.019,0.387
+"04","Almería","Andalucía",6,"PP 2, PSOE 2, Vox 2",0.5,0.504,"PSOE","PP",1.52731839019286,4906,4,0.374,0.004
+"27","Lugo","Galicia",4,"PP 3, PSOE 1",0.529,0.474,"PP","PSOE",3.59384371152015,7136,3,0,0.47
+"33","Asturias","Principado de Asturias",7,"PP 3, PSOE 3, Vox 1",0.536,0.469,"PSOE","Vox",3.2283543030155,19274,4,0.189,0.093
+"50","Zaragoza","Aragón",7,"PP 3, PSOE 2, Vox 2",0.559,0.454,"Vox","PSOE",4.74791195078723,24628,5,0.004,0.372
+"32","Ourense","Galicia",4,"PP 3, PSOE 1",0.555,0.448,"PP","PSOE",3.65621558141838,6810,3,0,0.445
+"44","Teruel","Aragón",3,"PP 1, PSOE 1, Vox 1",0.563,0.438,"Vox","PP",4.76215097120079,3615,2,0.004,0.242
+"40","Segovia","Castilla y León",3,"PP 2, PSOE 1",0.576,0.424,"PP","Vox",0.820102787489652,727,2,0.023,0.004
+"31","Navarra","Comunidad Foral de Navarra",5,"UPN-PP 2, PSOE 2, EH Bildu 1",0.631,0.406,"PSOE","UPN-PP",14.2901211939017,48850,2,0.102,0.107
+"51","Ceuta","Ciudad de Ceuta",1,"PP 1",0.596,0.404,"PP","Vox",2.71810367068736,906,1,0,0.137
+"38","Santa Cruz de Tenerife","Canarias",7,"PP 3, PSOE 3, CC 1",0.614,0.396,"PSOE","PP",9.17345263204068,45351,3,0.161,0.078
+"26","La Rioja","La Rioja",4,"PP 2, PSOE 2",0.608,0.392,"PSOE","PP",6.62177596225798,11566,2,0.383,0
+"34","Palencia","Castilla y León",3,"PP 2, PSOE 1",0.612,0.388,"PP","Vox",1.16455683257373,1129,2,0,0.072
+"24","León","Castilla y León",4,"PP 2, PSOE 1, Vox 1",0.619,0.387,"PP","PSOE",3.71378502599896,10222,3,0,0.379
+"05","Ávila","Castilla y León",3,"PP 1, PSOE 1, Vox 1",0.621,0.38,"Vox","PP",3.59739847927482,3524,2,0.073,0
+"09","Burgos","Castilla y León",4,"PP 2, PSOE 1, Vox 1",0.659,0.341,"Vox","PSOE",5.14528244561467,10423,3,0,0.32
+"49","Zamora","Castilla y León",3,"PP 2, PSOE 1",0.679,0.321,"PP","Vox",1.98498283102714,2053,2,0.006,0.023
+"45","Toledo","Castilla - La Mancha",6,"PP 2, PSOE 2, Vox 2",0.716,0.285,"Vox","PP",6.66923234758735,25823,4,0.084,0.027
+"39","Cantabria","Cantabria",5,"PP 2, PSOE 2, Vox 1",0.762,0.238,"PSOE","PP",6.5260867274441,22851,3,0.229,0.001
+"47","Valladolid","Castilla y León",5,"PP 2, PSOE 2, Vox 1",0.769,0.231,"PSOE","PP",6.89998564121152,21825,3,0.226,0.002
+"16","Cuenca","Castilla - La Mancha",3,"PP 1, PSOE 1, Vox 1",0.775,0.225,"Vox","PP",7.35458658489084,8370,2,0,0.069
+"42","Soria","Castilla y León",2,"PP 1, PSOE 1",0.786,0.216,"PSOE","Soria ¡Ya!",8.18496891370766,4155,1,0.011,0.02
+"12","Castelló/Castellón","Comunitat Valenciana",5,"PP 2, PSOE 2, Vox 1",0.804,0.198,"PSOE","Vox",7.29714320717326,22470,3,0.097,0.02
+"02","Albacete","Castilla - La Mancha",4,"PP 2, PSOE 1, Vox 1",0.803,0.197,"PP","PSOE",5.6436189867527,12483,3,0,0.187
+"21","Huelva","Andalucía",5,"PP 2, PSOE 2, Vox 1",0.845,0.157,"PSOE","PP",14.2204808843229,36519,3,0.031,0.063
+"13","Ciudad Real","Castilla - La Mancha",5,"PP 2, PSOE 2, Vox 1",0.857,0.143,"PSOE","PP",10.6315871458057,30085,3,0.135,0.004
+"37","Salamanca","Castilla y León",4,"PP 2, PSOE 1, Vox 1",0.92,0.08,"Vox","PP",19.2323700705883,38294,3,0.001,0.039
+"23","Jaén","Andalucía",5,"PP 2, PSOE 2, Vox 1",0.935,0.066,"PSOE","PP",14.3968163534814,53086,3,0.039,0.01
+"06","Badajoz","Extremadura",5,"PP 2, PSOE 2, Vox 1",0.957,0.043,"PP","PSOE",17.309473934258,67760,3,0.017,0.019
+"19","Guadalajara","Castilla - La Mancha",3,"PP 1, PSOE 1, Vox 1",0.992,0.008,"Vox","PP",20.8224693967846,29342,2,0,0.001
+"52","Melilla","Ciudad de Melilla",1,"PP 1",1,0,"PP","PSOE",22.1703560792565,6063,1,0,0

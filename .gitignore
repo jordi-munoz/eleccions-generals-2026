@@ -7,6 +7,10 @@ hosting-notes.md
 export/
 _site/
 
+# Quarto intermediates (the rendered analysis/*.html is committed)
+.quarto/
+analysis/*_files/
+
 # Local copy of POLITICO's poll data (fallback only; not redistributed)
 data/polls_cache.json
 
