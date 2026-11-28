@@ -1,0 +1,308 @@
+---
+title: "Escaños en juego"
+subtitle: "Dónde se deciden las elecciones generales del 29 de noviembre de 2026, y entre qué partidos"
+author: "Jordi Muñoz (Universitat de Barcelona)"
+lang: es
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-title: "Contenido"
+    theme: cosmo
+    mainfont: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fig-width: 8
+    fig-height: 5
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(sf)
+library(ggplot2)
+library(plotly)
+
+d <- function(f) file.path("data", f)
+meta <- jsonlite::fromJSON(d("meta.json"))
+prov <- read.csv(d("provinces.csv"), encoding = "UTF-8", colClasses = c(cpro = "character"))
+pairs <- read.csv(d("pairs.csv"), encoding = "UTF-8", colClasses = c(cpro = "character"))
+totals <- read.csv(d("pair_totals.csv"), encoding = "UTF-8")
+nat <- read.csv(d("national.csv"), encoding = "UTF-8")
+bloc <- read.csv(d("bloc_distribution.csv"))
+geo <- readRDS(file.path("..", "data", "provinces.rds"))
+
+# Spanish party names (columns ending in _es).
+prov$central <- prov$central_es
+prov$last_winner <- prov$last_winner_es
+prov$next_in_line <- prov$next_in_line_es
+pairs$party_a <- pairs$party_a_es
+pairs$party_b <- pairs$party_b_es
+totals$pair <- totals$pair_es
+
+# Short names: the Ministry's bilingual names keep their Spanish form.
+short <- function(x) sub("^.*/", "", x)
+prov$name <- short(prov$province)
+pairs$name <- short(pairs$province)
+
+dec <- function(x, k = 1) formatC(x, format = "f", digits = k, decimal.mark = ",")
+pc <- function(x) paste0(round(100 * x), "%")
+int <- function(x) formatC(round(x), format = "d", big.mark = ".", decimal.mark = ",")
+fdate <- function(x) format(as.Date(x), "%d-%m-%Y")
+lst <- function(x) if (length(x) <= 1) x else paste(paste(head(x, -1), collapse = ", "), "y", tail(x, 1))
+P <- function(n) prov[prov$name == n, ]
+pair_tot <- function(a, b) totals$exp_seats[totals$code_a == min(a, b) & totals$code_b == max(a, b)]
+
+n_sims <- meta$simulations
+right_draws <- rep(bloc$seats, bloc$draws)
+p_majority <- mean(right_draws >= meta$majority)
+right_median <- median(right_draws)
+right_q <- quantile(right_draws, c(0.05, 0.95), type = 1)
+seat <- function(code, col = "seats_central") nat[nat$party_code == code, col]
+moved_total <- sum(prov$exp_moved)
+top2 <- head(prov, 2)
+
+UB_BLUE <- "#0073CF"
+SEQ <- c("#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e")
+DIV_LOW <- "#ec4647"; DIV_MID <- "#efefef"; DIV_HIGH <- "#1b64be"
+INK <- "#222222"; MUTED <- "#666666"
+
+theme_page <- theme_minimal(base_size = 12) +
+  theme(panel.grid.minor = element_blank(),
+        panel.grid.major.y = element_blank(),
+        panel.grid.major.x = element_line(colour = "#e6e6e6", linewidth = 0.3),
+        axis.text = element_text(colour = MUTED),
+        axis.title = element_text(colour = MUTED, size = 10),
+        legend.position = "top", legend.title = element_blank(),
+        text = element_text(colour = INK))
+theme_map <- theme_void(base_size = 12) +
+  theme(legend.position = "right", legend.title = element_text(size = 10, colour = MUTED))
+
+pl_config <- function(p) {
+  p |>
+    config(displayModeBar = FALSE) |>
+    layout(hoverlabel = list(bgcolor = "white", font = list(color = INK, size = 12),
+                             bordercolor = "#cccccc"),
+           font = list(family = "system-ui, sans-serif"))
+}
+
+map_data <- merge(geo$prov[, "cpro"], prov, by = "cpro")
+can_box <- sf::st_sf(geometry = geo$can_box)
+```
+
+*[Versió en català](escons-en-joc.html)*
+
+Esta página estudia dónde se deciden las elecciones generales de 2026: las circunscripciones en las que hay escaños en disputa y los partidos que se los disputan. Parte de la proyección por defecto de la [aplicación de proyección de escaños](https://jordimunoz-eleccions-generals-2026.hf.space/?lang=es), que usa la estimación de tendencia de las encuestas (`r meta$n_polls` encuestas de `r meta$n_pollsters` empresas, con trabajo de campo hasta el `r fdate(meta$last_fieldwork_end)`). Cálculo hecho el `r fdate(substr(meta$generated_at, 1, 10))`.
+
+## Resumen
+
+- **Proyección central:** PP `r seat("PP")`, PSOE `r seat("PSOE")`, Vox `r seat("VOX")`, ERC `r seat("ERC")`, EH Bildu `r seat("BILDU")`, Frente Amplio `r seat("SUMAR")`, Junts `r seat("JUNTS")`, Adelante Andalucía `r seat("AA")`, PNV `r seat("PNV")`, BNG `r seat("BNG")`, Compromís-Front Valencià `r seat("COMPROMIS")` y CC `r seat("CC")`.
+- **Mayoría de la derecha:** PP, Vox y SALF suman `r meta$right_central` escaños en la proyección central, y alcanzan los `r meta$majority` de la mayoría absoluta en el `r pc(p_majority)` de las `r int(n_sims)` simulaciones (intervalo del 90%: `r right_q[1]`–`r right_q[2]`).
+- **Escaños en juego:** de media, unos `r round(moved_total)` escaños cambian de manos respecto a la proyección central. En `r sum(prov$p_same < 0.5)` de las 52 circunscripciones el reparto central sale en menos de la mitad de las simulaciones.
+- **Dónde:** `r top2$name[1]` y `r top2$name[2]` concentran `r dec(sum(top2$exp_moved))` de esos escaños.
+- **Entre quién:** las disputas principales son PP–PSOE (`r dec(pair_tot("PP", "PSOE"))` escaños), PP–Vox (`r dec(pair_tot("PP", "VOX"))`) y PSOE–Vox (`r dec(pair_tot("PSOE", "VOX"))`).
+
+## Dónde hay escaños en juego
+
+```{r map-moved}
+#| fig-height: 5.5
+#| fig-cap: "Media de escaños que cambian de partido respecto a la proyección central, por circunscripción. Pase el ratón por encima de cada provincia para ver el detalle."
+map_data$tip <- sprintf(
+  "<b>%s</b> (%d escaños)<br>Central: %s<br>Mismo reparto: %s de las simulaciones<br>Escaños que se mueven: %s<br>Último escaño: %s, por delante de %s (%s puntos)",
+  map_data$name, map_data$seats, map_data$central, pc(map_data$p_same),
+  dec(map_data$exp_moved, 2), map_data$last_winner, map_data$next_in_line, dec(map_data$gap_pts, 2))
+p <- ggplot(map_data) +
+  geom_sf(aes(fill = exp_moved, text = tip), colour = "white", linewidth = 0.25) +
+  geom_sf(data = can_box, inherit.aes = FALSE, colour = "#999999", linewidth = 0.3) +
+  scale_fill_gradientn(colours = SEQ, limits = c(0, NA), name = "Escaños\nque se mueven") +
+  theme_map
+ggplotly(p, tooltip = "text") |> style(hoveron = "fills") |> pl_config()
+```
+
+La incertidumbre se concentra en las circunscripciones grandes y en las que tienen muchas listas con opciones de escaño. En **Barcelona** el reparto central (`r P("Barcelona")$central`) solo sale en el `r pc(P("Barcelona")$p_same)` de las simulaciones, y en **Madrid** (`r P("Madrid")$central`) en el `r pc(P("Madrid")$p_same)`. Les siguen `r lst(prov$name[3:8])`.
+
+En el otro extremo, `r sum(prov$p_same >= 0.75)` circunscripciones repiten el reparto central en al menos tres de cada cuatro simulaciones: `r lst(prov$name[prov$p_same >= 0.75])`.
+
+## Hacia dónde puede moverse la mayoría
+
+```{r map-bloc}
+#| fig-height: 5.5
+#| fig-cap: "Probabilidad de que PP, Vox y SALF obtengan más escaños que en la proyección central, menos la probabilidad de que obtengan menos. Azul: tienen más que ganar; rojo: más que perder."
+map_data$net <- map_data$p_right_up - map_data$p_right_down
+map_data$tip2 <- sprintf(
+  "<b>%s</b><br>Derecha en la central: %d de %d escaños<br>Más escaños: %s · Menos escaños: %s",
+  map_data$name, map_data$right_central, map_data$seats,
+  pc(map_data$p_right_up), pc(map_data$p_right_down))
+lim <- max(abs(map_data$net))
+p <- ggplot(map_data) +
+  geom_sf(aes(fill = net, text = tip2), colour = "white", linewidth = 0.25) +
+  geom_sf(data = can_box, inherit.aes = FALSE, colour = "#999999", linewidth = 0.3) +
+  scale_fill_gradient2(low = DIV_LOW, mid = DIV_MID, high = DIV_HIGH, midpoint = 0,
+                       limits = c(-lim, lim), labels = function(x) paste0(round(100 * x), " pp"),
+                       name = "Derecha:\nganar − perder") +
+  theme_map
+ggplotly(p, tooltip = "text") |> style(hoveron = "fills") |> pl_config()
+```
+
+```{r bloc-numbers}
+down <- prov[order(-prov$p_right_down), ]; down <- down[down$p_right_down >= 0.4, ]
+up <- prov[order(-prov$p_right_up), ]; up <- up[up$p_right_up >= 0.3, ]
+```
+
+El bloque de la derecha tiene más que perder que que ganar respecto a la proyección central. Sumando todas las circunscripciones, el número esperado de circunscripciones en las que el bloque obtiene menos escaños que en la central es de `r dec(sum(prov$p_right_down))`, y el de circunscripciones en las que obtiene más, de `r dec(sum(prov$p_right_up))`. Donde más riesgo tiene de bajar es en `r lst(sprintf("%s (%s)", down$name, pc(down$p_right_down)))`. Donde más opciones tiene de subir es en `r lst(sprintf("%s (%s)", up$name, pc(up$p_right_up)))`.
+
+```{r bloc-chart}
+#| fig-height: 3.8
+#| fig-cap: "Escaños de PP + Vox + SALF en las simulaciones. En azul, las que alcanzan la mayoría absoluta."
+bloc$maj <- ifelse(bloc$seats >= meta$majority, "Mayoría absoluta", "Por debajo de 176")
+bloc$tip <- sprintf("%d escaños: %s de las simulaciones", bloc$seats, dec(100 * bloc$draws / n_sims))
+p <- ggplot(bloc, aes(seats, draws / n_sims, fill = maj, text = tip)) +
+  geom_col(width = 0.8) +
+  geom_vline(xintercept = meta$majority - 0.5, colour = INK, linewidth = 0.4, linetype = "dashed") +
+  annotate("text", x = meta$majority - 2.5, y = max(bloc$draws / n_sims),
+           label = meta$majority, colour = INK, size = 3.5) +
+  scale_fill_manual(values = c("Mayoría absoluta" = UB_BLUE, "Por debajo de 176" = "#bdbdbd")) +
+  scale_y_continuous(labels = function(x) paste0(round(100 * x), "%")) +
+  labs(x = "Escaños de PP + Vox + SALF", y = "Simulaciones") +
+  theme_page + theme(panel.grid.major.y = element_line(colour = "#e6e6e6", linewidth = 0.3),
+                     panel.grid.major.x = element_blank())
+ggplotly(p, tooltip = "text") |> pl_config() |>
+  layout(legend = list(orientation = "h", x = 0, y = 1.12, title = list(text = "")))
+```
+
+Esta asimetría explica que la proyección central (`r meta$right_central` escaños para el bloque) quede por encima de la mediana de las simulaciones (`r right_median`). Muchos escaños ajustados caen del lado de la derecha en la proyección central y los pierde cuando se añade ruido. Vox tiene `r seat("VOX")` en la central, pero solo `r dec(seat("VOX", "seats_mean"))` de media. Frente Amplio hace el camino inverso: `r seat("SUMAR")` en la central, `r dec(seat("SUMAR", "seats_mean"))` de media. Muchos de sus escaños posibles dependen de una diferencia pequeña en una provincia u otra.
+
+## Entre qué partidos
+
+```{r pairs-chart}
+#| fig-height: 5.2
+#| fig-cap: "Escaños que, de media, pasan de un partido a otro respecto a la proyección central (suma de todas las circunscripciones). Las 15 parejas con más movimiento."
+top <- head(totals, 15)
+top$kind <- factor(ifelse(top$cross_bloc, "Entre la derecha y el resto", "Dentro del mismo bloque"),
+                   levels = c("Entre la derecha y el resto", "Dentro del mismo bloque"))
+top$pair <- factor(top$pair, levels = rev(top$pair))
+top$tip <- sprintf("<b>%s</b>: %s escaños", top$pair, dec(top$exp_seats, 2))
+p <- ggplot(top, aes(exp_seats, pair, fill = kind, text = tip)) +
+  geom_col(width = 0.7) +
+  geom_text(aes(x = exp_seats + 0.08 * max(exp_seats), label = dec(exp_seats)),
+            size = 3.3, colour = INK) +
+  scale_fill_manual(values = c("Entre la derecha y el resto" = "#1b64be",
+                               "Dentro del mismo bloque" = "#9dc8f7")) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(x = "Escaños esperados que cambian de manos", y = NULL) +
+  theme_page
+ggplotly(p, tooltip = "text") |> pl_config() |>
+  layout(legend = list(orientation = "h", x = 0, y = 1.08, title = list(text = "")))
+```
+
+```{r pair-numbers}
+ppvox <- pairs[pairs$code_a == "PP" & pairs$code_b == "VOX" & pairs$p_any >= 0.25, ]
+```
+
+Las tres disputas principales son entre los grandes partidos de ámbito estatal:
+
+- **PP y PSOE:** hay `r dec(pair_tot("PP", "PSOE"))` escaños esperados en juego, repartidos por muchas circunscripciones medianas.
+- **PP y Vox:** `r dec(pair_tot("PP", "VOX"))` escaños. No cambia el total del bloque de la derecha, pero sí el peso de cada partido dentro de él. Se concentra en `r lst(ppvox$name)`.
+- **PSOE y Vox:** `r dec(pair_tot("PSOE", "VOX"))` escaños.
+
+En la periferia, las disputas se producen sobre todo dentro del mismo bloque. Afectan poco a la mayoría de la derecha, pero sí a la composición de los posibles apoyos de un gobierno alternativo:
+
+- **Cataluña:** ERC–PSOE (`r dec(pair_tot("ERC", "PSOE"))`) y ERC–Junts (`r dec(pair_tot("ERC", "JUNTS"))`).
+- **País Vasco:** Bildu–PSOE (`r dec(pair_tot("BILDU", "PSOE"))`), PNV–PSOE (`r dec(pair_tot("PNV", "PSOE"))`) y Bildu–PNV (`r dec(pair_tot("BILDU", "PNV"))`).
+- **Galicia:** BNG–PSOE (`r dec(pair_tot("BNG", "PSOE"))`).
+
+Las disputas de la periferia que sí cruzan bloques son BNG–PP (`r dec(pair_tot("BNG", "PP"))`, en Lugo y Ourense), Adelante Andalucía–PP (`r dec(pair_tot("AA", "PP"))`), ERC–PP (`r dec(pair_tot("ERC", "PP"))`), Compromís-Front Valencià–PP (`r dec(pair_tot("COMPROMIS", "PP"))`) y Junts–PP (`r dec(pair_tot("JUNTS", "PP"))`).
+
+## Los últimos escaños más ajustados
+
+```{r gaps-chart}
+#| fig-height: 5.5
+#| fig-cap: "Puntos del voto válido que le faltan al partido siguiente para arrebatar el último escaño de la circunscripción, en la proyección central (con los demás partidos fijos). Las 15 circunscripciones más ajustadas."
+g <- head(prov[order(prov$gap_pts), ], 15)
+g$label <- sprintf("%s: %s por delante de %s", g$name, g$last_winner, g$next_in_line)
+g$label <- factor(g$label, levels = rev(g$label))
+g$tip <- sprintf("<b>%s</b><br>%s puntos, unos %s votos", g$label, dec(g$gap_pts, 2), int(g$gap_votes))
+p <- ggplot(g, aes(gap_pts, label, text = tip)) +
+  geom_segment(aes(x = 0, xend = gap_pts, yend = label), colour = "#9dc8f7", linewidth = 0.6) +
+  geom_point(colour = "#1b64be", size = 2.8) +
+  labs(x = "Diferencia (puntos del voto válido)", y = NULL) +
+  theme_page
+ggplotly(p, tooltip = "text") |> pl_config()
+```
+
+```{r tight}
+tight <- prov[prov$gap_pts < 0.3, ]; tight <- tight[order(tight$gap_pts), ]
+```
+
+En la proyección central hay `r nrow(tight)` circunscripciones en las que el último escaño se decide por menos de 0,3 puntos:
+
+`r paste(sprintf("- **%s:** %s por delante de %s, %s puntos (unos %s votos).", tight$name, tight$last_winner, tight$next_in_line, dec(tight$gap_pts, 2), int(tight$gap_votes)), collapse = "\n")`
+
+Los votos son aproximados: la diferencia en puntos multiplicada por el voto válido de 2023.
+
+## Tablas
+
+### Circunscripciones
+
+```{r table-prov}
+#| column: page
+dt_lang <- list(search = "Buscar:", lengthMenu = "Mostrar _MENU_ filas",
+                info = "Filas _START_ a _END_ de _TOTAL_", infoEmpty = "Ninguna fila",
+                zeroRecords = "No se ha encontrado ninguna fila",
+                paginate = list(previous = "Anterior", `next` = "Siguiente"))
+t1 <- data.frame(
+  `Circunscripción` = prov$name, `Escaños` = prov$seats, `Reparto central` = prov$central,
+  `Mismo reparto (%)` = round(100 * prov$p_same), `Escaños que se mueven` = round(prov$exp_moved, 2),
+  `Último escaño` = prov$last_winner, `Siguiente` = prov$next_in_line,
+  `Dif. (puntos)` = round(prov$gap_pts, 2), `Dif. (votos)` = prov$gap_votes,
+  `Derecha en la central` = prov$right_central,
+  `Derecha más (%)` = round(100 * prov$p_right_up), `Derecha menos (%)` = round(100 * prov$p_right_down),
+  check.names = FALSE)
+DT::datatable(t1, rownames = FALSE, class = "compact stripe",
+              options = list(pageLength = 15, language = dt_lang, scrollX = TRUE,
+                             order = list(list(4, "desc")))) |>
+  DT::formatRound(c("Escaños que se mueven", "Dif. (puntos)"), digits = 2, mark = ".", dec.mark = ",") |>
+  DT::formatRound("Dif. (votos)", digits = 0, mark = ".")
+```
+
+*Mismo reparto*: porcentaje de simulaciones con exactamente el reparto central. *Dif.*: lo que le falta al partido siguiente para arrebatar el último escaño. *Derecha más / menos*: probabilidad de que PP + Vox + SALF obtengan más o menos escaños que en la central.
+
+### Disputas por circunscripción y pareja
+
+```{r table-pairs}
+#| column: page
+pp <- pairs[pairs$p_any >= 0.1, ]
+t2 <- data.frame(
+  `Circunscripción` = pp$name, A = pp$party_a, B = pp$party_b,
+  `A le quita un escaño a B (%)` = round(100 * pp$a_takes),
+  `B le quita un escaño a A (%)` = round(100 * pp$b_takes),
+  `Total (%)` = round(100 * pp$p_any), `Escaños esperados` = round(pp$exp_seats, 2),
+  `Entre bloques` = ifelse(pp$cross_bloc, "sí", "no"), check.names = FALSE)
+DT::datatable(t2, rownames = FALSE, class = "compact stripe",
+              options = list(pageLength = 15, language = dt_lang, scrollX = TRUE,
+                             order = list(list(5, "desc")))) |>
+  DT::formatRound("Escaños esperados", digits = 2, dec.mark = ",")
+```
+
+Parejas con al menos un 10% de simulaciones en las que uno de los dos partidos le quita un escaño al otro respecto a la proyección central.
+
+## Método
+
+La proyección es la de la aplicación con la configuración por defecto: estimación de tendencia de las encuestas, swing proporcional desde julio de 2023 por provincia, D'Hondt con el umbral del 3% y `r int(n_sims)` simulaciones de Monte Carlo. Cada simulación tiene un error nacional de `r meta$national_error_points_at_30pct` puntos para un partido al 30% y una desviación provincial del `r meta$provincial_deviation_pct`%. El método completo está en la pestaña *Método* de la aplicación.
+
+En cada circunscripción, cada simulación se compara con la proyección central (la tirada sin ruido):
+
+- **Escaños que se mueven:** escaños que un partido gana respecto a la central (iguales a los que pierden los demás), de media entre simulaciones.
+- **Disputa entre dos partidos:** porcentaje de simulaciones en las que uno gana al menos un escaño y el otro pierde al menos uno.
+- **Escaños esperados entre dos partidos:** escaños perdidos por uno × escaños ganados por el otro / total de escaños movidos en esa simulación, de media.
+- **Bloque de la derecha:** PP, Vox y SALF; en Navarra el PP es la lista UPN-PP.
+
+## Advertencias
+
+- **Errores independientes.** Las desviaciones provinciales se simulan independientes entre provincias y partidos. Las disputas reales probablemente están más correlacionadas (escenarios en los que todo cae hacia el mismo lado) de lo que indican estas probabilidades. Las probabilidades por circunscripción son razonables, pero su suma infravalora la varianza de los totales.
+- **Tracking diario.** El tracking diario de GESOP entra como tres encuestas separadas, con muestras que se solapan. El efecto por empresa corrige su sesgo, pero no su peso.
+- **Escaños de otros partidos.** Las listas locales sin encuestas (Nueva Canarias, UPL, Teruel Existe, Soria ¡Ya!…) se proyectan con su resultado de 2023.
+
+## Datos y código
+
+Los datos de esta página están en [`analysis/data/`](https://github.com/jordi-munoz/eleccions-generals-2026/tree/main/analysis/data) y los genera el script [`scripts/contested_seats.R`](https://github.com/jordi-munoz/eleccions-generals-2026/blob/main/scripts/contested_seats.R). La proyección del día puede descargarse en [projection.json](https://jordi-munoz.github.io/eleccions-generals-2026/projection.json) y [projection.csv](https://jordi-munoz.github.io/eleccions-generals-2026/projection.csv).

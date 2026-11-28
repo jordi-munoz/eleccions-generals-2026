@@ -10,7 +10,8 @@
 #   national.csv           seats per party: central, mean and 90% interval
 #   bloc_distribution.csv  simulated seats of PP + Vox + SALF
 #   meta.json              polls and settings behind the run
-# analysis/escons-en-joc.qmd reads these files.
+# analysis/escons-en-joc.qmd (Catalan) and analysis/escanos-en-juego.qmd
+# (Spanish) read these files.
 
 out <- commandArgs(trailingOnly = TRUE)[1]
 if (is.na(out)) out <- file.path("analysis", "data")
@@ -20,7 +21,8 @@ for (f in list.files("R", pattern = "[.]R$", full.names = TRUE)) {
 }
 
 RIGHT <- c("PP", "VOX", "SALF")  # in Navarra PP is the UPN-PP list
-LANG <- "ca"
+# Party names are written in Catalan (plain columns) and in Spanish (columns
+# ending in _es), for the two versions of the page.
 
 base <- build_baseline()
 pl <- load_polls()
@@ -30,7 +32,9 @@ proj <- default_projection(base, pl, est)
 sim <- proj$sim
 
 cols <- sim$cols
-lab <- function(code, cpro = NULL) party_label(base$info, code, LANG, cpro)
+lab <- function(code, cpro = NULL, lang = "ca") party_label(base$info, code, lang, cpro)
+lab_es <- function(code, cpro = NULL) lab(code, cpro, "es")
+allocation <- function(alloc, cp, f) paste(f(names(alloc), cp), alloc, collapse = ", ")
 S <- dim(sim$sim_seats)[1]
 right_j <- match(RIGHT, cols)
 
@@ -49,9 +53,10 @@ for (i in seq_along(base$cpro)) {
   alloc <- sort(c0[c0 > 0], decreasing = TRUE)
   prov[[i]] <- data.frame(
     cpro = cp, province = base$name[i], ccaa = base$ccaa[i], seats = base$seats[i],
-    central = paste(lab(names(alloc), cp), alloc, collapse = ", "),
+    central = allocation(alloc, cp, lab), central_es = allocation(alloc, cp, lab_es),
     p_same = mean(moved == 0), exp_moved = mean(moved),
     last_winner = lab(ls$winner, cp), next_in_line = lab(ls$runner, cp),
+    last_winner_es = lab_es(ls$winner, cp), next_in_line_es = lab_es(ls$runner, cp),
     gap_pts = ls$gap, gap_votes = round(ls$gap / 100 * base$valid[i]),
     right_central = rb0, p_right_up = mean(rb > rb0), p_right_down = mean(rb < rb0),
     stringsAsFactors = FALSE
@@ -71,6 +76,7 @@ for (i in seq_along(base$cpro)) {
     pairs[[length(pairs) + 1]] <- data.frame(
       cpro = cp, province = base$name[i], code_a = cols[a], code_b = cols[b],
       party_a = lab(cols[a], cp), party_b = lab(cols[b], cp),
+      party_a_es = lab_es(cols[a], cp), party_b_es = lab_es(cols[b], cp),
       a_takes = a_takes, b_takes = b_takes, p_any = a_takes + b_takes,
       exp_seats = sum(flow) / S,
       cross_bloc = (cols[a] %in% RIGHT) != (cols[b] %in% RIGHT),
@@ -86,13 +92,14 @@ pairs <- pairs[order(-pairs$p_any), ]
 # National names for the totals (Frente Amplio's Canarian name and UPN-PP
 # fold into their national party).
 pairs$pair <- paste(lab(pairs$code_a), "–", lab(pairs$code_b))
-totals <- aggregate(exp_seats ~ pair + code_a + code_b + cross_bloc, pairs, sum)
+pairs$pair_es <- paste(lab_es(pairs$code_a), "–", lab_es(pairs$code_b))
+totals <- aggregate(exp_seats ~ pair + pair_es + code_a + code_b + cross_bloc, pairs, sum)
 totals <- totals[order(-totals$exp_seats), ]
 
 draws <- apply(sim$sim_seats, c(1, 3), sum)
 keep <- colSums(sim$seats) > 0 | colMeans(draws) >= 0.5
 national <- data.frame(
-  party_code = cols[keep], party = lab(cols[keep]),
+  party_code = cols[keep], party = lab(cols[keep]), party_es = lab_es(cols[keep]),
   colour = base$info[cols[keep], "colour"],
   seats_central = colSums(sim$seats)[keep],
   seats_mean = colMeans(draws)[keep],

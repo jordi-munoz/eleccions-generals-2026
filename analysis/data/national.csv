@@ -1,13 +1,13 @@
-"party_code","party","colour","seats_central","seats_mean","seats_lo90","seats_hi90"
-"PP","PP","#1D84CE",128,127.06,113,141
-"PSOE","PSOE","#E30613",119,116.742,103,130
-"VOX","Vox","#63BE21",63,59.63,47,72
-"ERC","ERC","#FFB232",11,11.222,7,17
-"BILDU","EH Bildu","#A3BE0A",7,7.301,3,12
-"SUMAR","Front Ampli","#E51C55",6,8.425,4,15
-"JUNTS","Junts","#00C3B2",4,4.39,1,8
-"AA","Adelante And.","#0E6E63",4,4.638,2,10
-"PNV","EAJ-PNV","#2F7D46",3,3.283,1,6
-"BNG","BNG","#76B3DD",2,2.849,1,6
-"COMPROMIS","Compromís-Front Valencià","#E2620E",2,2.386,1,4
-"CC","CC","#E8C400",1,1.063,0,2
+"party_code","party","party_es","colour","seats_central","seats_mean","seats_lo90","seats_hi90"
+"PP","PP","PP","#1D84CE",128,127.06,113,141
+"PSOE","PSOE","PSOE","#E30613",119,116.742,103,130
+"VOX","Vox","Vox","#63BE21",63,59.63,47,72
+"ERC","ERC","ERC","#FFB232",11,11.222,7,17
+"BILDU","EH Bildu","EH Bildu","#A3BE0A",7,7.301,3,12
+"SUMAR","Front Ampli","Frente Amplio","#E51C55",6,8.425,4,15
+"JUNTS","Junts","Junts","#00C3B2",4,4.39,1,8
+"AA","Adelante And.","Adelante And.","#0E6E63",4,4.638,2,10
+"PNV","EAJ-PNV","EAJ-PNV","#2F7D46",3,3.283,1,6
+"BNG","BNG","BNG","#76B3DD",2,2.849,1,6
+"COMPROMIS","Compromís-Front Valencià","Compromís-Front Valencià","#E2620E",2,2.386,1,4
+"CC","CC","CC","#E8C400",1,1.063,0,2

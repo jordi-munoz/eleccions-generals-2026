@@ -82,7 +82,9 @@ map_data <- merge(geo$prov[, "cpro"], prov, by = "cpro")
 can_box <- sf::st_sf(geometry = geo$can_box)
 ```
 
-Aquesta pàgina estudia on es decideixen les eleccions generals de 2026: les circumscripcions en què hi ha escons en disputa i els partits que se'ls disputen. Parteix de la projecció per defecte de l'[aplicació de projecció d'escons](https://jordimunoz-eleccions-generals-2026.hf.space/), que fa servir l'estimació de tendència de les enquestes (`r meta$n_polls` enquestes de `r meta$n_pollsters` empreses, amb treball de camp fins al `r fdate(meta$last_fieldwork_end)`). Càlcul fet el `r fdate(substr(meta$generated_at, 1, 10))`.
+*[Versión en castellano](escanos-en-juego.html)*
+
+Aquesta pàgina estudia on es decideixen les eleccions generals de 2026: les circumscripcions en què hi ha escons en disputa i els partits que se'ls disputen. Parteix de la projecció per defecte de l'[aplicació de projecció d'escons](https://jordimunoz-eleccions-generals-2026.hf.space/?lang=ca), que fa servir l'estimació de tendència de les enquestes (`r meta$n_polls` enquestes de `r meta$n_pollsters` empreses, amb treball de camp fins al `r fdate(meta$last_fieldwork_end)`). Càlcul fet el `r fdate(substr(meta$generated_at, 1, 10))`.
 
 ## Resum
 

@@ -1,59 +1,59 @@
-"pair","code_a","code_b","cross_bloc","exp_seats"
-"PP – PSOE","PP","PSOE",TRUE,5.9858
-"PP – Vox","PP","VOX",FALSE,4.76523333333333
-"PSOE – Vox","PSOE","VOX",TRUE,3.18638333333333
-"ERC – PSOE","ERC","PSOE",FALSE,1.31565436507937
-"PSOE – Front Ampli","PSOE","SUMAR",FALSE,1.08436666666667
-"EH Bildu – PSOE","BILDU","PSOE",FALSE,0.92525
-"PP – Front Ampli","PP","SUMAR",TRUE,0.846166666666667
-"Adelante And. – PP","AA","PP",TRUE,0.794
-"BNG – PP","BNG","PP",TRUE,0.752
-"ERC – Junts","ERC","JUNTS",FALSE,0.624
-"ERC – PP","ERC","PP",TRUE,0.563771825396825
-"EAJ-PNV – PSOE","PNV","PSOE",FALSE,0.544916666666667
-"Compromís-Front Valencià – PP","COMPROMIS","PP",TRUE,0.5185
-"Front Ampli – Vox","SUMAR","VOX",TRUE,0.514816666666667
-"EH Bildu – PP","BILDU","PP",TRUE,0.50625
-"Adelante And. – Vox","AA","VOX",TRUE,0.470333333333333
-"Junts – PP","JUNTS","PP",TRUE,0.433911507936508
-"BNG – PSOE","BNG","PSOE",FALSE,0.3865
-"ERC – Vox","ERC","VOX",TRUE,0.378561904761905
-"EH Bildu – EAJ-PNV","BILDU","PNV",FALSE,0.348166666666667
-"Adelante And. – PSOE","AA","PSOE",FALSE,0.342333333333333
-"Nueva Canarias – PP","NC-bc","PP",TRUE,0.3015
-"Junts – Vox","JUNTS","VOX",TRUE,0.285471428571429
-"Adelante And. – Front Ampli","AA","SUMAR",FALSE,0.281333333333333
-"Junts – PSOE","JUNTS","PSOE",FALSE,0.269695634920635
-"Compromís-Front Valencià – Vox","COMPROMIS","VOX",TRUE,0.249333333333333
-"Teruel Existe – Vox","EXISTE","VOX",TRUE,0.23
-"Compromís-Front Valencià – PSOE","COMPROMIS","PSOE",FALSE,0.216166666666667
-"ERC – Front Ampli","ERC","SUMAR",FALSE,0.196611904761905
-"PSOE – Soria ¡Ya!","PSOE","SY",FALSE,0.185
-"CC – PP","CC","PP",TRUE,0.1585
-"EAJ-PNV – PP","PNV","PP",TRUE,0.147916666666667
-"CC – PSOE","CC","PSOE",FALSE,0.1215
-"EH Bildu – Front Ampli","BILDU","SUMAR",FALSE,0.106833333333333
-"EAJ-PNV – Front Ampli","PNV","SUMAR",FALSE,0.101
-"Junts – Front Ampli","JUNTS","SUMAR",FALSE,0.0867214285714286
-"PSOE – SALF","PSOE","SALF",TRUE,0.0711833333333333
-"PP – SALF","PP","SALF",FALSE,0.0507
-"Nueva Canarias – Vox","NC-bc","VOX",TRUE,0.039
-"EH Bildu – Vox","BILDU","VOX",TRUE,0.0365
-"Nueva Canarias – PSOE","NC-bc","PSOE",FALSE,0.0355
-"BNG – Front Ampli","BNG","SUMAR",FALSE,0.031
-"SALF – Vox","SALF","VOX",FALSE,0.0303666666666667
-"CC – Front Ampli","CC","SUMAR",FALSE,0.02
-"PP – Soria ¡Ya!","PP","SY",TRUE,0.02
-"BNG – Vox","BNG","VOX",TRUE,0.0175
-"SALF – Front Ampli","SALF","SUMAR",TRUE,0.01415
-"PP – UPL","PP","U.P.L.",TRUE,0.013
-"UPL – Vox","U.P.L.","VOX",TRUE,0.01
-"CC – Vox","CC","VOX",TRUE,0.005
-"Teruel Existe – PSOE","EXISTE","PSOE",FALSE,0.004
-"Podemos – PP","PODEMOS","PP",TRUE,0.00275
-"PSOE – Por Ávila","PSOE","XAV",FALSE,0.0015
-"ERC – SALF","ERC","SALF",TRUE,0.0014
-"EAJ-PNV – Vox","PNV","VOX",TRUE,0.001
-"Vox – Por Ávila","VOX","XAV",TRUE,5e-04
-"Podemos – PSOE","PODEMOS","PSOE",FALSE,0.00025
-"Junts – SALF","JUNTS","SALF",TRUE,2e-04
+"pair","pair_es","code_a","code_b","cross_bloc","exp_seats"
+"PP – PSOE","PP – PSOE","PP","PSOE",TRUE,5.9858
+"PP – Vox","PP – Vox","PP","VOX",FALSE,4.76523333333333
+"PSOE – Vox","PSOE – Vox","PSOE","VOX",TRUE,3.18638333333333
+"ERC – PSOE","ERC – PSOE","ERC","PSOE",FALSE,1.31565436507937
+"PSOE – Front Ampli","PSOE – Frente Amplio","PSOE","SUMAR",FALSE,1.08436666666667
+"EH Bildu – PSOE","EH Bildu – PSOE","BILDU","PSOE",FALSE,0.92525
+"PP – Front Ampli","PP – Frente Amplio","PP","SUMAR",TRUE,0.846166666666667
+"Adelante And. – PP","Adelante And. – PP","AA","PP",TRUE,0.794
+"BNG – PP","BNG – PP","BNG","PP",TRUE,0.752
+"ERC – Junts","ERC – Junts","ERC","JUNTS",FALSE,0.624
+"ERC – PP","ERC – PP","ERC","PP",TRUE,0.563771825396825
+"EAJ-PNV – PSOE","EAJ-PNV – PSOE","PNV","PSOE",FALSE,0.544916666666667
+"Compromís-Front Valencià – PP","Compromís-Front Valencià – PP","COMPROMIS","PP",TRUE,0.5185
+"Front Ampli – Vox","Frente Amplio – Vox","SUMAR","VOX",TRUE,0.514816666666667
+"EH Bildu – PP","EH Bildu – PP","BILDU","PP",TRUE,0.50625
+"Adelante And. – Vox","Adelante And. – Vox","AA","VOX",TRUE,0.470333333333333
+"Junts – PP","Junts – PP","JUNTS","PP",TRUE,0.433911507936508
+"BNG – PSOE","BNG – PSOE","BNG","PSOE",FALSE,0.3865
+"ERC – Vox","ERC – Vox","ERC","VOX",TRUE,0.378561904761905
+"EH Bildu – EAJ-PNV","EH Bildu – EAJ-PNV","BILDU","PNV",FALSE,0.348166666666667
+"Adelante And. – PSOE","Adelante And. – PSOE","AA","PSOE",FALSE,0.342333333333333
+"Nueva Canarias – PP","Nueva Canarias – PP","NC-bc","PP",TRUE,0.3015
+"Junts – Vox","Junts – Vox","JUNTS","VOX",TRUE,0.285471428571429
+"Adelante And. – Front Ampli","Adelante And. – Frente Amplio","AA","SUMAR",FALSE,0.281333333333333
+"Junts – PSOE","Junts – PSOE","JUNTS","PSOE",FALSE,0.269695634920635
+"Compromís-Front Valencià – Vox","Compromís-Front Valencià – Vox","COMPROMIS","VOX",TRUE,0.249333333333333
+"Teruel Existe – Vox","Teruel Existe – Vox","EXISTE","VOX",TRUE,0.23
+"Compromís-Front Valencià – PSOE","Compromís-Front Valencià – PSOE","COMPROMIS","PSOE",FALSE,0.216166666666667
+"ERC – Front Ampli","ERC – Frente Amplio","ERC","SUMAR",FALSE,0.196611904761905
+"PSOE – Soria ¡Ya!","PSOE – Soria ¡Ya!","PSOE","SY",FALSE,0.185
+"CC – PP","CC – PP","CC","PP",TRUE,0.1585
+"EAJ-PNV – PP","EAJ-PNV – PP","PNV","PP",TRUE,0.147916666666667
+"CC – PSOE","CC – PSOE","CC","PSOE",FALSE,0.1215
+"EH Bildu – Front Ampli","EH Bildu – Frente Amplio","BILDU","SUMAR",FALSE,0.106833333333333
+"EAJ-PNV – Front Ampli","EAJ-PNV – Frente Amplio","PNV","SUMAR",FALSE,0.101
+"Junts – Front Ampli","Junts – Frente Amplio","JUNTS","SUMAR",FALSE,0.0867214285714286
+"PSOE – SALF","PSOE – SALF","PSOE","SALF",TRUE,0.0711833333333333
+"PP – SALF","PP – SALF","PP","SALF",FALSE,0.0507
+"Nueva Canarias – Vox","Nueva Canarias – Vox","NC-bc","VOX",TRUE,0.039
+"EH Bildu – Vox","EH Bildu – Vox","BILDU","VOX",TRUE,0.0365
+"Nueva Canarias – PSOE","Nueva Canarias – PSOE","NC-bc","PSOE",FALSE,0.0355
+"BNG – Front Ampli","BNG – Frente Amplio","BNG","SUMAR",FALSE,0.031
+"SALF – Vox","SALF – Vox","SALF","VOX",FALSE,0.0303666666666667
+"CC – Front Ampli","CC – Frente Amplio","CC","SUMAR",FALSE,0.02
+"PP – Soria ¡Ya!","PP – Soria ¡Ya!","PP","SY",TRUE,0.02
+"BNG – Vox","BNG – Vox","BNG","VOX",TRUE,0.0175
+"SALF – Front Ampli","SALF – Frente Amplio","SALF","SUMAR",TRUE,0.01415
+"PP – UPL","PP – UPL","PP","U.P.L.",TRUE,0.013
+"UPL – Vox","UPL – Vox","U.P.L.","VOX",TRUE,0.01
+"CC – Vox","CC – Vox","CC","VOX",TRUE,0.005
+"Teruel Existe – PSOE","Teruel Existe – PSOE","EXISTE","PSOE",FALSE,0.004
+"Podemos – PP","Podemos – PP","PODEMOS","PP",TRUE,0.00275
+"PSOE – Por Ávila","PSOE – Por Ávila","PSOE","XAV",FALSE,0.0015
+"ERC – SALF","ERC – SALF","ERC","SALF",TRUE,0.0014
+"EAJ-PNV – Vox","EAJ-PNV – Vox","PNV","VOX",TRUE,0.001
+"Vox – Por Ávila","Vox – Por Ávila","VOX","XAV",TRUE,5e-04
+"Podemos – PSOE","Podemos – PSOE","PODEMOS","PSOE",FALSE,0.00025
+"Junts – SALF","Junts – SALF","JUNTS","SALF",TRUE,2e-04

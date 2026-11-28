@@ -30,7 +30,10 @@ if (!write_csv_utf8(chart, file.path(out, "polls_chart.csv"))) {
 
 # Analysis pages rendered by hand from analysis/*.qmd (self-contained HTML),
 # published as they are next to the data files.
-PAGES <- c("escons-en-joc.html" = "Escons en joc: on es decideixen les eleccions (in Catalan)")
+PAGES <- c(
+  "escons-en-joc.html" = "Escons en joc: on es decideixen les eleccions (in Catalan)",
+  "escanos-en-juego.html" = "Escaños en juego: dónde se deciden las elecciones (in Spanish)"
+)
 pages <- PAGES[file.exists(file.path("analysis", names(PAGES)))]
 for (p in names(pages)) {
   if (!file.copy(file.path("analysis", p), file.path(out, p), overwrite = TRUE)) {
