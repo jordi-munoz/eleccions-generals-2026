@@ -9,6 +9,7 @@
 #   pair_totals.csv        pairs of parties, summed over Spain
 #   national.csv           seats per party: central, mean and 90% interval
 #   bloc_distribution.csv  simulated seats of PP + Vox + SALF
+#   swing.csv              the right bloc under a national swing to the left
 #   meta.json              polls and settings behind the run
 # analysis/escons-en-joc.qmd (Catalan) and analysis/escanos-en-juego.qmd
 # (Spanish) read these files.
@@ -114,6 +115,37 @@ bloc <- as.data.frame(table(seats = right_nat), stringsAsFactors = FALSE)
 bloc$seats <- as.integer(bloc$seats)
 names(bloc)[2] <- "draws"
 
+# Sensitivity to a polling error shared by every simulation: `x` points of
+# the national vote move from the right bloc to the left (negative x: the
+# other way), split in proportion to each party's estimate. The usual noise
+# is then added on top, with the same seed, so runs differ only by the swing.
+# Two definitions of the left: state-wide parties, or also the regional ones.
+SWINGS <- seq(-2, 5, by = 0.5)
+LEFTS <- list(state = c("PSOE", "SUMAR", "PODEMOS"),
+              broad = c("PSOE", "SUMAR", "PODEMOS", "ERC", "BILDU", "BNG", "AA"))
+n_poll <- sum(est$poll_n[pl$in_avg])
+swing_run <- function(x, left) {
+  e <- est$trend
+  e[RIGHT] <- e[RIGHT] - x * e[RIGHT] / sum(e[RIGHT])
+  e[left] <- e[left] + x * e[left] / sum(e[left])
+  s <- simulate_election(base, build_target(e, base)$target, n_poll = n_poll)
+  r <- apply(s$sim_seats[, , match(RIGHT, s$cols)], 1, sum)
+  pv <- apply(s$sim_seats[, , match(c("PP", "VOX"), s$cols)], 1, sum)
+  central <- colSums(s$seats)
+  data.frame(
+    swing = x, right_pct = sum(e[RIGHT]), left_pct = sum(e[left]),
+    right_central = sum(central[RIGHT]), right_median = median(r),
+    right_lo90 = quantile(r, 0.05, type = 1, names = FALSE),
+    right_hi90 = quantile(r, 0.95, type = 1, names = FALSE),
+    p_majority = mean(r >= MAJORITY), p_majority_ppvox = mean(pv >= MAJORITY),
+    pp = central[["PP"]], psoe = central[["PSOE"]], vox = central[["VOX"]],
+    sumar = central[["SUMAR"]]
+  )
+}
+swing <- do.call(rbind, lapply(names(LEFTS), function(l) {
+  cbind(left = l, do.call(rbind, lapply(SWINGS, swing_run, left = LEFTS[[l]])))
+}))
+
 stamp <- function(t) format(t, "%Y-%m-%dT%H:%M:%S%z", tz = TIME_ZONE)
 meta <- list(
   generated_at = stamp(Sys.time()),
@@ -134,7 +166,7 @@ meta <- list(
 
 dir.create(out, showWarnings = FALSE, recursive = TRUE)
 files <- list(provinces = prov, pairs = pairs, pair_totals = totals,
-              national = national, bloc_distribution = bloc)
+              national = national, bloc_distribution = bloc, swing = swing)
 for (nm in names(files)) {
   if (!write_csv_utf8(files[[nm]], file.path(out, paste0(nm, ".csv")))) {
     stop("Could not write ", nm, ".csv to ", out)

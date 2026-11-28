@@ -172,6 +172,65 @@ ggplotly(p, tooltip = "text") |> pl_config() |>
 
 Esta asimetría explica que la proyección central (`r meta$right_central` escaños para el bloque) quede por encima de la mediana de las simulaciones (`r right_median`). Muchos escaños ajustados caen del lado de la derecha en la proyección central y los pierde cuando se añade ruido. Vox tiene `r seat("VOX")` en la central, pero solo `r dec(seat("VOX", "seats_mean"))` de media. Frente Amplio hace el camino inverso: `r seat("SUMAR")` en la central, `r dec(seat("SUMAR", "seats_mean"))` de media. Muchos de sus escaños posibles dependen de una diferencia pequeña en una provincia u otra.
 
+## Si las encuestas se equivocan
+
+```{r swing-data}
+sw <- read.csv(d("swing.csv"))
+sws <- sw[sw$left == "state", ]
+swb <- sw[sw$left == "broad", ]
+psw <- function(x) sws$p_majority[sws$swing == x]
+x50 <- approx(sws$p_majority, sws$swing, xout = 0.5, ties = mean)$y
+max_diff <- max(abs(sws$p_majority - swb$p_majority))
+psoe_first <- min(sws$swing[sws$psoe > sws$pp])
+sws$tip <- sprintf("Swing de %s puntos<br>PP + Vox + SALF: %s%% del voto<br>Mayoría en el %s de las simulaciones<br>Escaños: %d en la central, %d de mediana (%d–%d)",
+                   dec(sws$swing), dec(sws$right_pct), pc(sws$p_majority),
+                   sws$right_central, sws$right_median, sws$right_lo90, sws$right_hi90)
+```
+
+Las simulaciones anteriores suponen que los errores de las encuestas no tienen sesgo. En la práctica, sin embargo, los errores de las encuestas suelen ir todos en la misma dirección. Aquí se mira qué pasa si se traslada una parte del voto del bloque de la derecha a la izquierda (PSOE, Frente Amplio y Podemos), en proporción al voto estimado de cada partido. El desplazamiento es el mismo en todas las simulaciones, y encima se añade el ruido habitual. Un swing de X puntos reduce la distancia entre bloques en 2X puntos; los valores negativos son un error a favor de la derecha.
+
+```{r swing-prob}
+#| fig-height: 4
+#| fig-cap: "Porcentaje de simulaciones en las que PP + Vox + SALF alcanzan 176 escaños, según el swing nacional hacia la izquierda. 0 es la estimación actual de las encuestas."
+p <- ggplot(sws, aes(swing, p_majority)) +
+  geom_hline(yintercept = 0.5, colour = MUTED, linewidth = 0.3, linetype = "dashed") +
+  geom_vline(xintercept = 0, colour = MUTED, linewidth = 0.3) +
+  geom_line(colour = "#1b64be", linewidth = 0.7) +
+  geom_point(aes(text = tip), colour = "#1b64be", size = 2.6) +
+  scale_x_continuous(breaks = seq(min(sws$swing), max(sws$swing), 1)) +
+  scale_y_continuous(labels = function(x) paste0(round(100 * x), "%"), limits = c(0, 1)) +
+  labs(x = "Swing hacia la izquierda (puntos del voto)", y = "Simulaciones con mayoría de la derecha") +
+  theme_page + theme(panel.grid.major.y = element_line(colour = "#e6e6e6", linewidth = 0.3))
+ggplotly(p, tooltip = "text") |> pl_config()
+```
+
+Sin error, la derecha tiene mayoría en el `r pc(psw(0))` de las simulaciones. Con un swing de 1, 2, 3 y 4 puntos hacia la izquierda, el porcentaje baja al `r pc(psw(1))`, `r pc(psw(2))`, `r pc(psw(3))` y `r pc(psw(4))`. A partir de unos `r dec(x50)` puntos, la mayoría de la derecha pasa a ser menos probable que probable. En sentido contrario, con un error de 2 puntos a favor de la derecha llega al `r pc(psw(-2))`. Si el voto que pierde la derecha va también a ERC, Bildu, BNG y Adelante Andalucía, los porcentajes cambian como mucho `r round(100 * max_diff)` `r if (round(100 * max_diff) == 1) "punto" else "puntos"`: lo que cuenta es cuánto pierde la derecha, no qué partido lo gana.
+
+```{r swing-seats}
+#| fig-height: 4
+#| fig-cap: "Escaños de PP + Vox + SALF según el swing hacia la izquierda: proyección central, mediana de las simulaciones e intervalo del 90%."
+sl <- rbind(
+  data.frame(swing = sws$swing, seats = sws$right_median, serie = "Mediana de las simulaciones", tip = sws$tip),
+  data.frame(swing = sws$swing, seats = sws$right_central, serie = "Proyección central", tip = sws$tip))
+sl$serie <- factor(sl$serie, levels = c("Mediana de las simulaciones", "Proyección central"))
+p <- ggplot() +
+  geom_ribbon(data = sws, aes(swing, ymin = right_lo90, ymax = right_hi90),
+              fill = "#cce3fd", alpha = 0.8) +
+  geom_hline(yintercept = meta$majority, colour = INK, linewidth = 0.4, linetype = "dashed") +
+  geom_line(data = sl, aes(swing, seats, colour = serie), linewidth = 0.7) +
+  geom_point(data = sl, aes(swing, seats, colour = serie, text = tip), size = 2.2) +
+  scale_colour_manual(values = c("Mediana de las simulaciones" = "#1b64be", "Proyección central" = "#8a8a8a")) +
+  scale_x_continuous(breaks = seq(min(sws$swing), max(sws$swing), 1)) +
+  labs(x = "Swing hacia la izquierda (puntos del voto)", y = "Escaños de PP + Vox + SALF") +
+  theme_page + theme(panel.grid.major.y = element_line(colour = "#e6e6e6", linewidth = 0.3))
+ggplotly(p, tooltip = "text") |> pl_config() |>
+  layout(legend = list(orientation = "h", x = 0, y = 1.12, title = list(text = "")))
+```
+
+La banda azul es el intervalo del 90% de las simulaciones; la línea discontinua, la mayoría absoluta. En la proyección central, el PSOE pasaría a ser la primera fuerza a partir de un swing de `r dec(psoe_first)` puntos.
+
+El swing se aplica igual en todas partes, en proporción al voto de cada provincia. Un error concentrado en algunos territorios tendría efectos distintos.
+
 ## Entre qué partidos
 
 ```{r pairs-chart}
