@@ -7,6 +7,10 @@ POLLS_CACHE <- file.path("data", "polls_cache.json")
 MAP_FILE    <- file.path("data", "provinces.rds")
 AA_PRIOR    <- file.path("data", "aa_prior.csv")
 RESULTS_2023 <- file.path("PROV_02_202307_1", "PROV_02_202307_1.xlsx")
+# Provisional count of 29 November 2026 (Ministry of the Interior): totals by
+# Spain, community and province, and the list of candidatures.
+RESULTS_2026 <- file.path("data", "totales_escrutinio_2_268.csv")
+CANDIDATURES_2026 <- file.path("data", "candidaturas_2.csv")
 
 ELECTION_DATE <- as.Date("2026-11-29")
 WINDOW_DAYS   <- 92   # "last 3 months"
@@ -158,6 +162,83 @@ build_baseline <- function(path = RESULTS_2023) {
     seats = n_seats, seats_2023 = rowSums(r$seats),
     nat23 = colSums(votes23) / sum(r$valid),
     local = local, info = info
+  )
+}
+
+# --- Results of 29 November 2026 -----------------------------------------------
+
+# Model column of each list, by the national code under which the Ministry
+# adds it up (second field of the candidatures file). Regional branches share
+# their party's code: PSC and PSN-PSOE count as PSOE, Comuns-Front Ampli and
+# Aramés-EU-MS as Frente Amplio, and so on. As in the projection, UPN-PP
+# (Navarra) goes to PP and Unidad del Pueblo Canario (Canary Islands) to
+# Frente Amplio. Every other list goes to "others + blank"; none of them won a
+# seat.
+RESULTS_LISTS <- c(
+  "0007" = "PP", "0067" = "PP", "0001" = "PSOE", "0006" = "VOX", "0013" = "SUMAR",
+  "0030" = "SUMAR", "0077" = "COMPROMIS", "0012" = "PODEMOS", "0003" = "SALF",
+  "0043" = "ERC", "0042" = "JUNTS", "0070" = "PNV", "0133" = "BILDU", "0109" = "BNG",
+  "0028" = "CC", "0004" = "AA", "0021" = "EXISTE", "0039" = "SY"
+)
+
+# Reads the totals file of the provisional count: one row per territory, 22
+# fixed fields, then five per list (code, acronym, votes, percent, seats).
+# Returns the province rows on the columns of `base`: votes and seats
+# (province x column), valid votes (blank included), the share of the census
+# counted, and the national shares.
+read_results_2026 <- function(base, path = RESULTS_2026, lists = CANDIDATURES_2026) {
+  split <- function(f) strsplit(readLines(f, encoding = "UTF-8", warn = FALSE), ";", fixed = TRUE)
+  cand <- split(lists)
+  acc <- setNames(vapply(cand, `[`, "", 2), vapply(cand, `[`, "", 1))
+
+  rows <- split(path)
+  cpro <- vapply(rows, `[`, "", 4)
+  spain <- rows[[which(cpro == "99" & vapply(rows, `[`, "", 3) == "99")]]
+  rows <- rows[cpro != "99"]
+  cpro <- cpro[cpro != "99"]
+  stopifnot(setequal(cpro, base$cpro))
+
+  cols <- colnames(base$seed)
+  votes <- seats <- matrix(0, length(cpro), length(cols), dimnames = list(cpro, cols))
+  valid <- setNames(numeric(length(cpro)), cpro)
+  for (i in seq_along(rows)) {
+    x <- rows[[i]]
+    valid[i] <- as.numeric(x[11]) - as.numeric(x[15])  # voters minus invalid
+    k <- seq(23, length(x) - 4, by = 5)
+    code <- x[k]
+    keep <- code != "0000"
+    col <- RESULTS_LISTS[acc[code[keep]]]
+    col[is.na(col)] <- OTHERS
+    v <- as.numeric(x[k + 2][keep])
+    s <- as.numeric(x[k + 4][keep])
+    votes[i, ] <- tapply(v, factor(col, cols), sum, default = 0)
+    seats[i, ] <- tapply(s, factor(col, cols), sum, default = 0)
+  }
+  # "Others + blank" is the rest of the valid vote, as in the baseline.
+  votes[, OTHERS] <- valid - rowSums(votes[, cols != OTHERS])
+  ord <- match(base$cpro, cpro)
+  votes <- votes[ord, , drop = FALSE]
+  seats <- seats[ord, , drop = FALSE]
+  valid <- valid[ord]
+  list(
+    votes = votes, seats = seats, valid = valid,
+    nat_share = colSums(votes) / sum(valid),
+    counted = as.numeric(spain[9]) / as.numeric(spain[8])  # census counted
+  )
+}
+
+# The results in the shape of simulate_election(), with one "simulation"
+# equal to the result, so that the views of the projection can show them
+# (intervals collapse to the result).
+results_as_sim <- function(res) {
+  share <- res$votes / res$valid
+  list(
+    share = share,
+    seats = res$seats,
+    nat_share = res$nat_share,
+    sim_seats = array(res$seats, c(1, dim(res$seats))),
+    sim_share = array(share, c(1, dim(share))),
+    cols = colnames(share)
   )
 }
 
@@ -340,8 +421,11 @@ read_politico_polls <- function() {
 # `shares` (percent, NA where the party is not published), `pollster` (a key
 # that groups the polls of one firm) and `in_avg`, which marks the latest poll
 # of each pollster. Wikipedia first; POLITICO if the
-# page cannot be read or yields nothing recent.
-load_polls <- function(days = WINDOW_DAYS, today = Sys.Date()) {
+# page cannot be read or yields nothing recent. The window ends on the eve of
+# the election at the latest: polls with fieldwork on election day are exit
+# polls, and the set must stay fixed afterwards for the comparison with the
+# result.
+load_polls <- function(days = WINDOW_DAYS, today = min(Sys.Date(), ELECTION_DATE - 1)) {
   recent <- function(d) d[d$date >= today - days & d$date <= today, , drop = FALSE]
 
   wiki <- tryCatch(recent(read_wikipedia_polls()), error = function(e) NULL)

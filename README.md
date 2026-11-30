@@ -2,6 +2,8 @@
 
 A Shiny app that turns national polls into a seat projection, province by province, for the Spanish general election of 29 November 2026. Interface in English, Catalan and Spanish.
 
+Since the election, the app opens on the results (provisional count of the Ministry of the Interior), and a **Polls vs result** tab shows how far each poll, and the trend estimate and average on each day, fell from the result.
+
 **Live app:** https://jordimunoz-eleccions-generals-2026.hf.space/
 
 ## How it works
@@ -46,13 +48,15 @@ testthat::test_dir("tests/testthat")
 | Path | Contents |
 |---|---|
 | `app.R` | interface and server |
-| `R/data.R` | parties, 2023 baseline, poll readers |
+| `R/data.R` | parties, 2023 baseline, 2026 results, poll readers |
 | `R/model.R` | trend estimate, raking, D'Hondt, Monte Carlo |
 | `R/export.R` | JSON and CSV export |
 | `R/i18n.R` | interface texts in three languages |
+| `R/results.R` | polls compared with the 2026 result |
 | `method_*.md`, `dhondt_*.md` | Method and D'Hondt tabs |
 | `data/provinces.rds` | province map, built by `scripts/prepare_map.R` |
 | `data/aa_prior.csv` | provincial distribution of Adelante Andalucía (Andalusian regional election) |
+| `data/totales_escrutinio_2_268.csv`, `data/candidaturas_2.csv` | results of 29 November 2026 by province and list of candidatures, provisional count, Ministerio del Interior |
 | `PROV_02_*/` | results by province, Ministerio del Interior (2023 is used by the app; 2019 for calibration) |
 | `scripts/deploy.R` | publishes the app to its Hugging Face Space |
 | `space/` | the Space's own `Dockerfile` and `README.md` (settings header) |

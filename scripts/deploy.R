@@ -15,7 +15,8 @@ files <- c(
   "app.R",
   list.files("R", full.names = TRUE),
   list.files(pattern = "^(method|dhondt)_.*[.]md$"),
-  file.path("data", c("provinces.rds", "aa_prior.csv")),
+  file.path("data", c("provinces.rds", "aa_prior.csv", "totales_escrutinio_2_268.csv",
+                      "candidaturas_2.csv")),
   file.path("PROV_02_202307_1", "PROV_02_202307_1.xlsx")
 )
 stopifnot(all(file.exists(files)))

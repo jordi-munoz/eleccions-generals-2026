@@ -1,6 +1,6 @@
 test_that("every interface text exists in the three languages", {
   for (key in names(TR)) expect_setequal(names(TR[[key]]), LANGS)
-  expect_equal(tr("tab_proj", "ca"), "Projecció")
+  expect_equal(tr("tab_proj", "ca"), "Resultats i projecció")
   expect_equal(tr("coal_head", "en", "PP", 140L), "PP: 140 seats")
 })
 

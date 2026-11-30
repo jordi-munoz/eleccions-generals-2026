@@ -234,6 +234,10 @@ simulate_election <- function(base, target, n_poll = NA, sims = DEFAULT_SIMS,
   )
 }
 
+# Simulated seats in province i: matrix simulations x parties, also when there
+# is a single simulation (the results, see results_as_sim).
+province_draws <- function(sim, i) matrix(sim$sim_seats[, i, ], ncol = length(sim$cols))
+
 # One row per party for a province (i = row index) or for Spain (i = NULL).
 summarise_seats <- function(sim, base, i = NULL) {
   if (is.null(i)) {
@@ -241,7 +245,7 @@ summarise_seats <- function(sim, base, i = NULL) {
     out <- data.frame(share = sim$nat_share, share23 = base$nat23,
                       seats = colSums(sim$seats), seats23 = colSums(base$seats23))
   } else {
-    draws <- sim$sim_seats[, i, ]
+    draws <- province_draws(sim, i)
     out <- data.frame(share = sim$share[i, ],
                       share23 = base$votes23[i, ] / base$valid[i],
                       seats = sim$seats[i, ], seats23 = base$seats23[i, ])
@@ -258,7 +262,7 @@ summarise_seats <- function(sim, base, i = NULL) {
 # Share of simulations in which each party wins at least k seats in province
 # i (matrix party x k): how safe its first, second, ... seat is.
 seat_probs <- function(sim, i) {
-  draws <- sim$sim_seats[, i, ]
+  draws <- province_draws(sim, i)
   p <- vapply(seq_len(max(draws, 1)), function(k) colMeans(draws >= k), numeric(ncol(draws)))
   rownames(p) <- sim$cols
   p

@@ -44,6 +44,11 @@ default_sim <- default$sim
 export_bytes <- default$bytes
 write_export(export_bytes, export_dir())
 
+# Results of 29 November: the view on opening, and the comparison with polls.
+res <- read_results_2026(base)
+res_sim <- results_as_sim(res)
+cmp <- compare_polls(pl, est, res)
+
 SOURCE_LINK <- as.character(
   if (pl$source == "wikipedia") {
     tags$a(href = WIKI_URL, target = "_blank", rel = "noopener", "Wikipedia")
@@ -106,8 +111,9 @@ prob <- function(p) {
 
 # Table with one row per party. With `probs` (see seat_probs) each party's
 # seats are drawn as squares shaded by probability. `cpro` is the province the
-# table is about, if any.
-party_table <- function(df, lang, probs = NULL, show_p = FALSE, cpro = NULL) {
+# table is about, if any. With `result` (the election results) there is no
+# interval column.
+party_table <- function(df, lang, probs = NULL, show_p = FALSE, cpro = NULL, result = FALSE) {
   row_squares <- !is.null(probs)
   df <- df[df$seats > 0 | df$seats23 > 0 | df$hi > 0 | df$share >= 0.01, ]
   head <- tags$tr(
@@ -115,7 +121,7 @@ party_table <- function(df, lang, probs = NULL, show_p = FALSE, cpro = NULL) {
     tags$th(class = "num", tr("th_vs23", lang)),
     if (row_squares) tags$th(tr("th_projected", lang)),
     tags$th(class = "num", tr("th_seats", lang)), tags$th(class = "num", "2023"),
-    tags$th(class = "num", tr("th_interval", lang)),
+    if (!result) tags$th(class = "num", tr("th_interval", lang)),
     if (show_p) tags$th(class = "num", tr("th_pseat", lang))
   )
   rows <- lapply(seq_len(nrow(df)), function(k) {
@@ -127,7 +133,7 @@ party_table <- function(df, lang, probs = NULL, show_p = FALSE, cpro = NULL) {
       if (row_squares) tags$td(class = "sqcell", prob_squares(r$code, probs[r$code, ], lang, cpro)),
       tags$td(class = "num strong", r$seats),
       tags$td(class = "num muted", r$seats23),
-      tags$td(class = "num", interval(r$lo, r$hi)),
+      if (!result) tags$td(class = "num", interval(r$lo, r$hi)),
       if (show_p) tags$td(class = "num", prob(r$p_any))
     )
   })
@@ -139,7 +145,9 @@ party_table <- function(df, lang, probs = NULL, show_p = FALSE, cpro = NULL) {
 sidebar_ui <- function(lang) sidebar(
   width = 340,
   radioButtons("source", tr("source", lang),
-               setNames(c("polls", "custom"), c(tr("src_polls", lang), tr("src_custom", lang)))),
+               setNames(c("results", "polls", "custom"),
+                        c(tr("src_results", lang, fmt_date(ELECTION_DATE)), tr("src_polls", lang),
+                          tr("src_custom", lang)))),
   conditionalPanel(
     "input.source == 'polls'",
     selectInput("poll", tr("poll", lang), poll_choices(lang))
@@ -153,18 +161,21 @@ sidebar_ui <- function(lang) sidebar(
     actionButton("reset", tr("reset", lang), class = "btn-sm btn-outline-secondary")
   ),
   uiOutput("scenario_note"),
-  accordion(
-    open = FALSE,
-    accordion_panel(
-      tr("uncertainty", lang),
-      selectInput("sims", tr("sims", lang), c(500, 1000, 2000), selected = DEFAULT_SIMS),
-      p(class = "param-help", tr("help_sims", lang)),
-      sliderInput("nat_err", tr("nat_err", lang), min = 0, max = 4, value = DEFAULT_NAT_ERR,
-                  step = 0.25),
-      p(class = "param-help", tr("help_nat_err", lang)),
-      sliderInput("sigma", tr("sigma", lang), min = 0, max = 25,
-                  value = round(100 * DEFAULT_SIGMA), step = 1),
-      p(class = "param-help", tr("help_sigma", lang))
+  conditionalPanel(
+    "input.source != 'results'",
+    accordion(
+      open = FALSE,
+      accordion_panel(
+        tr("uncertainty", lang),
+        selectInput("sims", tr("sims", lang), c(500, 1000, 2000), selected = DEFAULT_SIMS),
+        p(class = "param-help", tr("help_sims", lang)),
+        sliderInput("nat_err", tr("nat_err", lang), min = 0, max = 4, value = DEFAULT_NAT_ERR,
+                    step = 0.25),
+        p(class = "param-help", tr("help_nat_err", lang)),
+        sliderInput("sigma", tr("sigma", lang), min = 0, max = 25,
+                    value = round(100 * DEFAULT_SIGMA), step = 1),
+        p(class = "param-help", tr("help_sigma", lang))
+      )
     )
   ),
   div(
@@ -229,8 +240,9 @@ ui <- function(req) {
       .method th, .method td { padding:.3rem .8rem; border-bottom:1px solid #dee2e6; text-align:right; }
       .method th:first-child, .method td:first-child { text-align:left; }
       .method h2 { font-size:1.6rem; } .method h3 { font-size:1.15rem; margin-top:1.5rem; }
-      #polls_tbl { overflow-x:auto; font-size:.9rem; }
-      #polls_tbl td:nth-child(2) { white-space:nowrap; }
+      #polls_tbl, #cmp_tbl { overflow-x:auto; font-size:.9rem; }
+      #polls_tbl td:nth-child(2), #cmp_tbl td:nth-child(2) { white-space:nowrap; }
+      #cmp_tbl tr:first-child td { font-weight:600; }
     "))),
     nav_panel(
       tr("tab_proj", lang), value = "projection",
@@ -281,6 +293,27 @@ ui <- function(req) {
       )
     ),
     nav_panel(
+      tr("tab_cmp", lang), value = "compare",
+      card(
+        card_header(
+          class = "d-flex flex-wrap justify-content-between align-items-center gap-2",
+          tr("cmp_head", lang),
+          div(style = "width:340px; max-width:100%", selectInput(
+            "cmp_view", NULL, width = "100%",
+            c(setNames("total", tr("cmp_total", lang)),
+              setNames(COMPARED, tr("cmp_party", lang, poll_lab(COMPARED, lang))))
+          ))
+        ),
+        plotlyOutput("cmp_plot", height = 480),
+        card_footer(class = "small text-muted", tr("cmp_foot", lang))
+      ),
+      card(
+        card_header(tr("cmp_tbl_head", lang)),
+        tableOutput("cmp_tbl"),
+        card_footer(class = "small text-muted", tr("cmp_tbl_foot", lang))
+      )
+    ),
+    nav_panel(
       tr("tab_dhondt", lang), value = "dhondt",
       div(class = "method",
           markdown(readLines(sprintf("dhondt_%s.md", lang), encoding = "UTF-8")))
@@ -315,7 +348,10 @@ server <- function(input, output, session) {
   scenario_pct <- function() vapply(POLLED, box_value, numeric(1))
 
   scenario <- reactive({
-    if (input$source == "custom") {
+    if (input$source == "results") {
+      list(results = TRUE, custom = FALSE, default = FALSE, imputed = character(0),
+           rescaled = FALSE)
+    } else if (input$source == "custom") {
       c(build_target(scenario_pct(), base), list(n = NA_real_, custom = TRUE, default = FALSE))
     } else if (input$poll %in% c("trend", "avg")) {
       n <- if (has_polls) sum(poll_n[pl$in_avg]) else NA_real_
@@ -328,9 +364,14 @@ server <- function(input, output, session) {
     }
   }) |> debounce(500)
 
-  # The default view reuses the run computed at start-up (the exported one).
+  # Results view: the official count, with no simulation.
+  showing_results <- reactive(isTRUE(scenario()$results))
+
+  # The default projection reuses the run computed at start-up (the exported
+  # one).
   sim <- reactive({
     sc <- scenario()
+    if (isTRUE(sc$results)) return(res_sim)
     if (sc$default && as.integer(input$sims) == DEFAULT_SIMS &&
         isTRUE(all.equal(input$nat_err, DEFAULT_NAT_ERR)) &&
         isTRUE(all.equal(input$sigma / 100, DEFAULT_SIGMA))) {
@@ -343,7 +384,10 @@ server <- function(input, output, session) {
   output$scenario_note <- renderUI({
     sc <- scenario()
     msg <- character(0)
-    if (sc$custom) {
+    if (isTRUE(sc$results)) {
+      # Rounded down, so that an incomplete count never reads as 100%.
+      msg <- tr("note_results", lang, fmt_num(floor(10000 * res$counted) / 100, lang, 2))
+    } else if (sc$custom) {
       msg <- tr("note_custom", lang, fmt_num(100 * sc$entered, lang), fmt_num(rest23, lang))
     } else if (length(sc$imputed)) {
       msg <- tr("note_imputed", lang, paste(lab(sc$imputed, lang), collapse = ", "))
@@ -419,7 +463,7 @@ server <- function(input, output, session) {
     won <- df[df$seats > 0, ]
     tagList(
       div(class = "strip", lapply(seq_len(nrow(won)), function(k) squares(won$code[k], won$seats[k], 9, lang))),
-      party_table(df, lang)
+      party_table(df, lang, result = showing_results())
     )
   })
 
@@ -427,6 +471,14 @@ server <- function(input, output, session) {
     req(length(input$coal) > 0)
     s <- sim()
     k <- match(input$coal, s$cols)
+    if (showing_results()) {
+      n <- sum(s$seats[, k])
+      return(p(
+        tags$b(tr("coal_head", lang, paste(lab(input$coal, lang), collapse = " + "), n)),
+        if (n >= MAJORITY) tr("coal_res_yes", lang, MAJORITY) else
+          tr("coal_res_no", lang, MAJORITY - n, MAJORITY)
+      ))
+    }
     draws <- rowSums(apply(s$sim_seats[, , k, drop = FALSE], c(1, 3), sum))
     q <- quantile(draws, c(0.05, 0.95), type = 1, names = FALSE)
     p(
@@ -451,14 +503,25 @@ server <- function(input, output, session) {
     i <- match(selected(), base$cpro)
     s <- sim()
     ls <- last_seat(s, base, i)
+    last <- tr("last_seat", lang, lab(ls$winner, lang, selected()), lab(ls$runner, lang, selected()),
+               fmt_num(ls$gap, lang, 2))
+    if (showing_results()) {
+      df <- summarise_seats(s, base, i)
+      won <- df[df$seats > 0, ]
+      return(tagList(
+        div(class = "strip", lapply(seq_len(nrow(won)), function(k) {
+          lapply(seq_len(won$seats[k]), function(m) chip(won$code[k], lang, 15, cpro = selected()))
+        })),
+        party_table(df, lang, cpro = selected(), result = TRUE),
+        p(class = "small text-muted mt-2", last)
+      ))
+    }
     tagList(
       party_table(summarise_seats(s, base, i), lang, probs = seat_probs(s, i),
                   show_p = TRUE, cpro = selected()),
       tier_legend(lang),
       p(class = "small text-muted mt-2", tr("tier_note", lang)),
-      p(class = "small text-muted",
-        tr("last_seat", lang, lab(ls$winner, lang, selected()), lab(ls$runner, lang, selected()),
-           fmt_num(ls$gap, lang, 2)))
+      p(class = "small text-muted", last, tr("pseat_note", lang))
     )
   })
 
@@ -526,6 +589,92 @@ server <- function(input, output, session) {
     names(out)[1:4] <- c(" ", tr("col_date", lang), tr("col_firm", lang), tr("col_sample", lang))
     out
   }, striped = TRUE, spacing = "s", align = paste0("lll", strrep("r", length(POLLED) + 1)))
+
+  # Polls vs result tab ----------------------------------------------------------
+
+  output$cmp_plot <- renderPlotly({
+    validate(need(has_polls, tr("polls_none", lang)))
+    view <- input$cmp_view
+    total <- view == "total"
+    dates <- pl$polls$date
+    # Per-party errors of a poll, for the tooltip of the total view.
+    detail <- function(e) {
+      paste(sprintf("%s %s", poll_lab(TOTAL_PARTIES, lang), signed(e[TOTAL_PARTIES], lang)),
+            collapse = " · ")
+    }
+    if (total) {
+      y <- cmp$total
+      tip <- vapply(seq_along(y), function(k) {
+        paste0(tr("cmp_tip_total", lang, fmt_num(y[k], lang)), "<br>", detail(cmp$err[k, ]))
+      }, "")
+      day <- cmp$day_total
+    } else {
+      y <- cmp$err[, view]
+      tip <- tr("cmp_tip_party", lang, poll_lab(view, lang),
+                fmt_num(y + cmp$result[[view]], lang), fmt_num(cmp$result[[view]], lang),
+                signed(y, lang))
+      day <- lapply(cmp$day_err, function(m) m[, view])
+    }
+    head <- sprintf("%s · %s (n = %s)", fmt_date(dates), pl$polls$firm,
+                    ifelse(is.na(pl$polls$n), "?", fmt_int(pl$polls$n, lang)))
+    # Shown from CHART_START, like the Polls tab.
+    shown <- !is.na(y) & dates >= cmp$grid[1]
+    fig <- plot_ly()
+    for (latest in c(FALSE, TRUE)) {
+      k <- shown & pl$in_avg == latest
+      fig <- add_markers(
+        fig, x = dates[k], y = y[k], hoverinfo = "text", text = paste0(head[k], "<br>", tip[k]),
+        name = tr(if (latest) "cmp_latest" else "cmp_earlier", lang),
+        marker = list(color = if (latest) "#333333" else "#AAAAAA", size = if (latest) 9 else 7,
+                      opacity = if (latest) 0.85 else 0.6, line = list(color = "#ffffff", width = 1))
+      )
+    }
+    lines <- list(trend = list(key = "cmp_trend", colour = "#0073CF", dash = "solid"),
+                  avg = list(key = "cmp_avg", colour = "#E2620E", dash = "dash"))
+    for (s in names(lines)) {
+      v <- day[[s]]
+      name <- tr(lines[[s]]$key, lang)
+      fig <- add_lines(
+        fig, x = cmp$grid, y = v, name = name, hoverinfo = "text",
+        text = paste0(tr("cmp_tip_day", lang, name, fmt_date(cmp$grid)), "<br>",
+                      if (total) tr("cmp_tip_total", lang, fmt_num(v, lang)) else
+                        sprintf("%s (%s)", fmt_num(v + cmp$result[[view]], lang), signed(v, lang))),
+        line = list(color = lines[[s]]$colour, width = 2.5, dash = lines[[s]]$dash)
+      )
+    }
+    fig |>
+      layout(
+        xaxis = list(title = "", showgrid = FALSE, tickformat = "%d-%m",
+                     range = c(paste(cmp$grid[1] - 1, "12:00"), as.character(max(cmp$grid) + 2))),
+        yaxis = list(title = tr(if (total) "cmp_y_total" else "cmp_y_party", lang),
+                     rangemode = if (total) "tozero" else "normal", gridcolor = "#eeeeee",
+                     zeroline = !total, zerolinecolor = "#888888", zerolinewidth = 1.5),
+        legend = list(orientation = "h", y = -0.12), hovermode = "closest",
+        margin = list(l = 50, r = 20, t = 10, b = 10),
+        separators = if (lang == "en") ".," else ",."
+      ) |>
+      config(displayModeBar = FALSE)
+  })
+
+  output$cmp_tbl <- renderTable({
+    validate(need(has_polls, tr("polls_none", lang)))
+    latest <- which(pl$in_avg)
+    latest <- latest[order(cmp$total[latest], na.last = TRUE)]
+    err <- rbind(cmp$final$trend, cmp$final$avg, cmp$err[latest, , drop = FALSE])
+    fmt_err <- function(x) ifelse(is.na(x), "", signed(x, lang))
+    out <- data.frame(
+      c(tr("result_row", lang), tr("trend", lang), tr("average", lang), pl$polls$firm[latest]),
+      c("", "", "", fmt_date(pl$polls$date[latest])),
+      c("", "", "", fmt_int(pl$polls$n[latest], lang)),
+      c("", fmt_num(c(cmp$final_total, cmp$total[latest]), lang)),
+      rbind(fmt_num(cmp$result, lang), matrix(fmt_err(err), nrow(err))),
+      check.names = FALSE
+    )
+    out[[4]][out[[4]] == "NA"] <- ""
+    names(out) <- c(tr("col_firm", lang), tr("col_date", lang), tr("col_sample", lang),
+                    tr("col_total", lang), poll_lab(COMPARED, lang))
+    out
+  }, striped = TRUE, spacing = "s", align = paste0("lll", strrep("r", length(COMPARED) + 1)))
 }
 
 # ui() also answers the two data files (Shiny matches the whole path).
