@@ -162,14 +162,15 @@ with_29n <- function(df, i = NULL) {
 # an autonomous community (an id of geo$ccaa). `rows` are its province rows in
 # `base`; `cpro` names the parties (Frente Amplio and PP change name in the
 # Canary Islands and Navarra, which are whole communities).
-area_of <- function(id) {
+area_of <- function(id, lang) {
   k <- match(id, geo$ccaa$id)
   if (is.na(k)) {
     i <- match(id, base$cpro)
     list(rows = i, name = base$name[i], cpro = id, ccaa = FALSE)
   } else {
     rows <- geo$ccaa$rows[[k]]
-    list(rows = rows, name = geo$ccaa$name[k], cpro = base$cpro[rows[1]], ccaa = TRUE)
+    list(rows = rows, name = ccaa_label(geo$ccaa$name[k], lang), cpro = base$cpro[rows[1]],
+         ccaa = TRUE)
   }
 }
 
@@ -466,7 +467,7 @@ server <- function(input, output, session) {
     # Map units: provinces, or communities with their provinces added up.
     shapes <- if (identical(input$map_level, "ccaa")) geo$ccaa else geo$prov
     ids <- if (identical(input$map_level, "ccaa")) geo$ccaa$id else geo$prov$cpro
-    areas <- lapply(ids, area_of)
+    areas <- lapply(ids, area_of, lang = lang)
     w <- if (is.null(s$valid)) base$valid else s$valid
     seats <- t(vapply(areas, function(a) colSums(s$seats[a$rows, , drop = FALSE]),
                       numeric(length(s$cols))))
@@ -556,7 +557,7 @@ server <- function(input, output, session) {
 
   output$prov_title <- renderText({
     if (is.null(selected())) return(tr("prov_default", lang))
-    a <- area_of(selected())
+    a <- area_of(selected(), lang)
     now <- sum(base$seats[a$rows])
     before <- sum(base$seats_2023[a$rows])
     paste0(tr("prov_head", lang, a$name, now), if (now != before) tr("prov_was", lang, before))
@@ -564,7 +565,7 @@ server <- function(input, output, session) {
 
   output$province <- renderUI({
     if (is.null(selected())) return(p(class = "text-muted", tr("prov_empty", lang)))
-    a <- area_of(selected())
+    a <- area_of(selected(), lang)
     i <- a$rows
     s <- sim()
     # The last seat is a province matter; a community only adds its provinces up.

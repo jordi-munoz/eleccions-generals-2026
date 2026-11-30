@@ -28,6 +28,22 @@ party_label <- function(info, code, lang, cpro = NULL) {
   out
 }
 
+# Autonomous communities in Catalan (the results files name them in Spanish,
+# which the other versions keep). The Comunitat Valenciana is País Valencià.
+CCAA_NAMES_CA <- c(
+  "Andalucía" = "Andalusia", "Aragón" = "Aragó", "Canarias" = "Canàries",
+  "Cantabria" = "Cantàbria", "Castilla - La Mancha" = "Castella-la Manxa",
+  "Castilla y León" = "Castella i Lleó", "Cataluña" = "Catalunya", "Ciudad de Ceuta" = "Ceuta",
+  "Ciudad de Melilla" = "Melilla", "Comunidad Foral de Navarra" = "Navarra",
+  "Comunidad de Madrid" = "Comunitat de Madrid", "Comunitat Valenciana" = "País Valencià",
+  "Extremadura" = "Extremadura", "Galicia" = "Galícia", "Illes Balears" = "Illes Balears",
+  "La Rioja" = "La Rioja", "País Vasco" = "País Basc", "Principado de Asturias" = "Astúries",
+  "Región de Murcia" = "Regió de Múrcia"
+)
+ccaa_label <- function(name, lang) {
+  if (lang == "ca" && name %in% names(CCAA_NAMES_CA)) CCAA_NAMES_CA[[name]] else name
+}
+
 TR <- list(
   title         = c(en = "General election 2026", ca = "Eleccions generals 2026",
                     es = "Elecciones generales 2026"),

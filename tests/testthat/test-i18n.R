@@ -42,3 +42,10 @@ test_that("dates are DD-MM-YYYY and times are in Madrid time", {
   expect_equal(fmt_date(summer, time = TRUE), "17-10-2026 20:37")
   expect_equal(fmt_date(winter, time = TRUE), "01-12-2026 13:00")
 })
+
+test_that("communities have Catalan names in the Catalan version", {
+  for (n in ccaa_names(base)) expect_true(n %in% names(CCAA_NAMES_CA), info = n)
+  expect_equal(ccaa_label("Comunitat Valenciana", "ca"), "País Valencià")
+  expect_equal(ccaa_label("Cataluña", "ca"), "Catalunya")
+  expect_equal(ccaa_label("Cataluña", "es"), "Cataluña")
+})
