@@ -234,21 +234,34 @@ simulate_election <- function(base, target, n_poll = NA, sims = DEFAULT_SIMS,
   )
 }
 
-# Simulated seats in province i: matrix simulations x parties, also when there
-# is a single simulation (the results, see results_as_sim).
-province_draws <- function(sim, i) matrix(sim$sim_seats[, i, ], ncol = length(sim$cols))
+# Simulated seats in province i, or added up over several provinces (an
+# autonomous community): matrix simulations x parties, also when there is a
+# single simulation (the results, see results_as_sim).
+province_draws <- function(sim, i) {
+  matrix(apply(sim$sim_seats[, i, , drop = FALSE], c(1, 3), sum), ncol = length(sim$cols))
+}
 
-# One row per party for a province (i = row index) or for Spain (i = NULL).
+# One row per party for a province (i = row index), a group of provinces (i =
+# several row indices: shares weighted by valid votes) or Spain (i = NULL).
 summarise_seats <- function(sim, base, i = NULL) {
   if (is.null(i)) {
     draws <- apply(sim$sim_seats, c(1, 3), sum)
     out <- data.frame(share = sim$nat_share, share23 = base$nat23,
                       seats = colSums(sim$seats), seats23 = colSums(base$seats23))
-  } else {
+  } else if (length(i) == 1) {
     draws <- province_draws(sim, i)
     out <- data.frame(share = sim$share[i, ],
                       share23 = base$votes23[i, ] / base$valid[i],
                       seats = sim$seats[i, ], seats23 = base$seats23[i, ])
+  } else {
+    draws <- province_draws(sim, i)
+    # The projection keeps the 2023 weight of each province; the results carry
+    # their own valid votes.
+    w <- if (is.null(sim$valid)) base$valid[i] else sim$valid[i]
+    out <- data.frame(share = colSums(sim$share[i, , drop = FALSE] * w) / sum(w),
+                      share23 = colSums(base$votes23[i, , drop = FALSE]) / sum(base$valid[i]),
+                      seats = colSums(sim$seats[i, , drop = FALSE]),
+                      seats23 = colSums(base$seats23[i, , drop = FALSE]))
   }
   out$code <- sim$cols
   out$lo <- apply(draws, 2, quantile, 0.05, names = FALSE, type = 1)
@@ -260,7 +273,8 @@ summarise_seats <- function(sim, base, i = NULL) {
 }
 
 # Share of simulations in which each party wins at least k seats in province
-# i (matrix party x k): how safe its first, second, ... seat is.
+# i, or in a group of provinces (matrix party x k): how safe its first,
+# second, ... seat is.
 seat_probs <- function(sim, i) {
   draws <- province_draws(sim, i)
   p <- vapply(seq_len(max(draws, 1)), function(k) colMeans(draws >= k), numeric(ncol(draws)))

@@ -9,6 +9,7 @@ library(sf)
 
 base <- build_baseline()
 geo  <- load_map()
+geo$ccaa <- ccaa_map(geo, base)
 pl   <- load_polls()
 
 info <- base$info
@@ -148,16 +149,28 @@ party_table <- function(df, lang, probs = NULL, show_p = FALSE, cpro = NULL, res
 }
 
 # Adds the result of 29 November (vote share and seats) to a summarise_seats()
-# table, nationally (i = NULL) or for province i, for party_table().
+# table, nationally (i = NULL) or for province i or a group of provinces, for
+# party_table().
 with_29n <- function(df, i = NULL) {
-  if (is.null(i)) {
-    df$share29n <- res$nat_share[df$code]
-    df$seats29n <- colSums(res$seats)[df$code]
-  } else {
-    df$share29n <- res$votes[i, df$code] / res$valid[i]
-    df$seats29n <- res$seats[i, df$code]
-  }
+  if (is.null(i)) i <- seq_along(base$cpro)
+  df$share29n <- colSums(res$votes[i, df$code, drop = FALSE]) / sum(res$valid[i])
+  df$seats29n <- colSums(res$seats[i, df$code, drop = FALSE])
   df
+}
+
+# Area shown on the map and in the detail panel: a province (its INE code) or
+# an autonomous community (an id of geo$ccaa). `rows` are its province rows in
+# `base`; `cpro` names the parties (Frente Amplio and PP change name in the
+# Canary Islands and Navarra, which are whole communities).
+area_of <- function(id) {
+  k <- match(id, geo$ccaa$id)
+  if (is.na(k)) {
+    i <- match(id, base$cpro)
+    list(rows = i, name = base$name[i], cpro = id, ccaa = FALSE)
+  } else {
+    rows <- geo$ccaa$rows[[k]]
+    list(rows = rows, name = geo$ccaa$name[k], cpro = base$cpro[rows[1]], ccaa = TRUE)
+  }
 }
 
 # --- UI ----------------------------------------------------------------------
@@ -254,6 +267,10 @@ ui <- function(req) {
       .hyp-grid { display:grid; grid-template-columns:1fr 1fr; column-gap:.75rem; }
       .hyp-grid .form-group { margin-bottom:.5rem; }
       .leaflet-container { background:#fff; }
+      #map_level, #map_view-label { margin-bottom:0; }
+      #map_level .form-check { margin-bottom:0; }
+      .card-header .form-group { margin-bottom:0; }
+      #province { overflow-x:auto; }
       .map-tip { font-size:.8rem; line-height:1.5; }
       .method { max-width:820px; }
       .method table { margin:1rem 0; font-variant-numeric:tabular-nums; }
@@ -271,8 +288,9 @@ ui <- function(req) {
         div(
           card(
             card_header(
-              class = "d-flex justify-content-between align-items-center",
-              tr("map_title", lang),
+              class = "d-flex flex-wrap justify-content-between align-items-center gap-2",
+              radioButtons("map_level", NULL, inline = TRUE,
+                           setNames(c("prov", "ccaa"), c(tr("lvl_prov", lang), tr("lvl_ccaa", lang)))),
               div(style = "width:230px", selectInput(
                 "map_view", NULL, width = "100%",
                 c(setNames("lead", tr("map_lead", lang)),
@@ -420,6 +438,19 @@ server <- function(input, output, session) {
 
   selected <- reactiveVal(NULL)
   observeEvent(input$map_shape_click, selected(input$map_shape_click$id))
+  # A province stays selected when switching to communities only through its
+  # community, and the other way round there is nothing to keep.
+  observeEvent(input$map_level, {
+    id <- selected()
+    if (is.null(id)) return()
+    in_ccaa <- id %in% geo$ccaa$id
+    if (input$map_level == "ccaa" && !in_ccaa) {
+      i <- match(id, base$cpro)
+      selected(geo$ccaa$id[vapply(geo$ccaa$rows, function(r) i %in% r, logical(1))])
+    } else if (input$map_level == "prov" && in_ccaa) {
+      selected(NULL)
+    }
+  }, ignoreInit = TRUE)
 
   output$map <- renderLeaflet({
     bb <- unname(st_bbox(geo$prov))
@@ -432,43 +463,54 @@ server <- function(input, output, session) {
     s <- sim()
     view <- input$map_view
     eligible <- setdiff(s$cols, OTHERS)
-    idx <- match(geo$prov$cpro, base$cpro)
+    # Map units: provinces, or communities with their provinces added up.
+    shapes <- if (identical(input$map_level, "ccaa")) geo$ccaa else geo$prov
+    ids <- if (identical(input$map_level, "ccaa")) geo$ccaa$id else geo$prov$cpro
+    areas <- lapply(ids, area_of)
+    w <- if (is.null(s$valid)) base$valid else s$valid
+    seats <- t(vapply(areas, function(a) colSums(s$seats[a$rows, , drop = FALSE]),
+                      numeric(length(s$cols))))
+    share <- t(vapply(areas, function(a) {
+      colSums(s$share[a$rows, , drop = FALSE] * w[a$rows]) / sum(w[a$rows])
+    }, numeric(length(s$cols))))
+    colnames(seats) <- colnames(share) <- s$cols
 
-    tips <- vapply(idx, function(i) {
-      st <- s$seats[i, ]
+    tips <- vapply(seq_along(areas), function(k) {
+      a <- areas[[k]]
+      st <- seats[k, ]
       st <- sort(st[st > 0], decreasing = TRUE)
       sprintf(
-        "<div class='map-tip'><b>%s</b> · %d %s<br>%s</div>", base$name[i], base$seats[i],
+        "<div class='map-tip'><b>%s</b> · %d %s<br>%s</div>", a$name, sum(base$seats[a$rows]),
         tr("seats_word", lang),
         paste(sprintf("<span class='sq' style='background:%s;width:10px;height:10px'></span> %s %d",
-                      col(names(st)), lab(names(st), lang, base$cpro[i]), st), collapse = "<br>")
+                      col(names(st)), lab(names(st), lang, a$cpro), st), collapse = "<br>")
       )
     }, "")
 
     proxy <- leafletProxy("map") |> clearShapes() |> clearControls()
     if (view == "lead") {
-      lead <- eligible[max.col(s$share[idx, eligible], ties.method = "first")]
+      lead <- eligible[max.col(share[, eligible, drop = FALSE], ties.method = "first")]
       fill <- col(lead)
       shown <- intersect(info$code, lead)
       proxy <- proxy |> addLegend("bottomright", colors = col(shown), labels = lab(shown, lang),
                                   opacity = 0.9, title = tr("most_voted", lang))
     } else {
-      st <- s$seats[idx, view]
+      st <- seats[, view]
       pal <- colorNumeric(c("#F2F2F2", col(view)), c(0, max(st, 1)))
       fill <- pal(st)
       brk <- unique(round(seq(0, max(st, 1), length.out = min(max(st, 1) + 1, 5))))
       proxy <- proxy |> addLegend("bottomright", colors = pal(brk), labels = brk,
                                   opacity = 0.9, title = tr("legend_seats", lang, lab(view, lang)))
     }
-    is_sel <- geo$prov$cpro %in% selected()
+    is_sel <- ids %in% selected()
     proxy |>
       addPolygons(
-        data = geo$prov, layerId = geo$prov$cpro, fillColor = fill, fillOpacity = 0.85,
+        data = shapes, layerId = ids, fillColor = fill, fillOpacity = 0.85,
         color = "#ffffff", weight = 1, opacity = 1,
         label = lapply(tips, HTML),
         highlightOptions = highlightOptions(weight = 2.5, color = "#333333", bringToFront = TRUE)
       ) |>
-      addPolygons(data = geo$prov[is_sel, ], fill = FALSE, color = "#111111", weight = 3,
+      addPolygons(data = shapes[is_sel, ], fill = FALSE, color = "#111111", weight = 3,
                   opacity = 1, options = pathOptions(interactive = FALSE)) |>
       addPolylines(data = geo$can_box, color = "#999999", weight = 1,
                    options = pathOptions(interactive = FALSE))
@@ -514,35 +556,38 @@ server <- function(input, output, session) {
 
   output$prov_title <- renderText({
     if (is.null(selected())) return(tr("prov_default", lang))
-    i <- match(selected(), base$cpro)
-    paste0(
-      tr("prov_head", lang, base$name[i], base$seats[i]),
-      if (base$seats[i] != base$seats_2023[i]) tr("prov_was", lang, base$seats_2023[i])
-    )
+    a <- area_of(selected())
+    now <- sum(base$seats[a$rows])
+    before <- sum(base$seats_2023[a$rows])
+    paste0(tr("prov_head", lang, a$name, now), if (now != before) tr("prov_was", lang, before))
   })
 
   output$province <- renderUI({
     if (is.null(selected())) return(p(class = "text-muted", tr("prov_empty", lang)))
-    i <- match(selected(), base$cpro)
+    a <- area_of(selected())
+    i <- a$rows
     s <- sim()
-    ls <- last_seat(s, base, i)
-    last <- tr("last_seat", lang, lab(ls$winner, lang, selected()), lab(ls$runner, lang, selected()),
-               fmt_num(ls$gap, lang, 2))
+    # The last seat is a province matter; a community only adds its provinces up.
+    last <- if (a$ccaa) tr("ccaa_note", lang) else {
+      ls <- last_seat(s, base, i)
+      tr("last_seat", lang, lab(ls$winner, lang, a$cpro), lab(ls$runner, lang, a$cpro),
+         fmt_num(ls$gap, lang, 2))
+    }
     if (showing_results()) {
       df <- summarise_seats(s, base, i)
       won <- df[df$seats > 0, ]
       return(tagList(
         div(class = "strip", lapply(seq_len(nrow(won)), function(k) {
-          lapply(seq_len(won$seats[k]), function(m) chip(won$code[k], lang, 15, cpro = selected()))
+          lapply(seq_len(won$seats[k]), function(m) chip(won$code[k], lang, 15, cpro = a$cpro))
         })),
-        party_table(df, lang, cpro = selected(), result = TRUE),
+        party_table(df, lang, cpro = a$cpro, result = TRUE),
         p(class = "small text-muted mt-2", last)
       ))
     }
     # The projection is compared with what the party got here on 29 November.
     df <- with_29n(summarise_seats(s, base, i), i)
     tagList(
-      party_table(df, lang, probs = seat_probs(s, i), show_p = TRUE, cpro = selected()),
+      party_table(df, lang, probs = seat_probs(s, i), show_p = TRUE, cpro = a$cpro),
       tier_legend(lang),
       p(class = "small text-muted mt-2", tr("tier_note", lang)),
       p(class = "small text-muted", last, tr("pseat_note", lang), tr("vs29n_note", lang))

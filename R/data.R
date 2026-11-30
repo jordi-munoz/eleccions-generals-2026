@@ -235,6 +235,7 @@ results_as_sim <- function(res) {
   list(
     share = share,
     seats = res$seats,
+    valid = res$valid,
     nat_share = res$nat_share,
     sim_seats = array(res$seats, c(1, dim(res$seats))),
     sim_share = array(share, c(1, dim(share))),
@@ -457,4 +458,21 @@ load_map <- function(path = MAP_FILE) {
     stop("Missing ", path, ". Run scripts/prepare_map.R once to create it.")
   }
   readRDS(path)
+}
+
+# Autonomous communities: the provinces of `geo$prov` merged by the community
+# they belong to in `base`. One row per community (`id` "ca01", "ca02", ...,
+# in the order of `ccaa_names(base)`), with the province rows of `base` it
+# covers in `rows`.
+ccaa_names <- function(base) sort(unique(base$ccaa), method = "radix")  # same order in any locale
+ccaa_map <- function(geo, base) {
+  names <- ccaa_names(base)
+  of <- base$ccaa[match(geo$prov$cpro, base$cpro)]
+  shapes <- lapply(names, function(n) {
+    sf::st_union(sf::st_make_valid(sf::st_geometry(geo$prov)[of == n]))
+  })
+  out <- sf::st_sf(id = sprintf("ca%02d", seq_along(names)), name = names,
+                   geometry = do.call(c, shapes))
+  out$rows <- lapply(names, function(n) which(base$ccaa == n))
+  out
 }

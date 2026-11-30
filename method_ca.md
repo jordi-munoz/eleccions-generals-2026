@@ -41,6 +41,8 @@ Les candidatures conjuntes conserven tots els vots dels seus membres: ni atrauen
 
 Els escons s'assignen amb la regla **D'Hondt** per separat a cada circumscripció, entre les candidatures amb almenys el **3% del vot vàlid** (vots en blanc inclosos) en aquella circumscripció. El nombre d'escons per província és el de 2023 amb els dos canvis de 2026: **Madrid 38 (+1)** i **Cadis 8 (−1)**. Aplicat al vot real de 2023 i al repartiment d'escons de 2023, el codi reprodueix exactament l'assignació oficial.
 
+El mapa també es pot veure per **comunitats autònomes**: els seus escons i vots són la suma dels de les seves províncies, perquè els escons sempre es reparteixen província per província.
+
 ### 4. Incertesa: Monte Carlo
 
 La projecció central és l'única execució sense soroll. Al seu voltant, l'aplicació simula les eleccions moltes vegades (1.000 per defecte) amb dues fonts d'error:

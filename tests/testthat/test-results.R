@@ -90,3 +90,26 @@ test_that("on the last day the estimates are those of the projection", {
   first4 <- pl$polls$date >= as.Date("2026-10-29") & pl$polls$date <= as.Date("2026-11-04")
   expect_equal(by_day$avg[2, "PP"], mean(shares[first4, "PP"]))
 })
+
+test_that("a community adds up its provinces", {
+  s <- results_as_sim(res)
+  cat_rows <- which(base$ccaa == "Cataluña")
+  cat <- summarise_seats(s, base, cat_rows)
+  expect_equal(sum(cat$seats), 48)
+  expect_equal(cat$seats[cat$code == "PSOE"], 15)
+  expect_equal(cat$share[cat$code == "ERC"],
+               sum(res$votes[cat_rows, "ERC"]) / sum(res$valid[cat_rows]))
+  expect_equal(cat$lo, cat$seats)
+  # In a projection the shares are weighted by the 2023 valid vote, which the
+  # raking keeps for every province.
+  prj <- summarise_seats(test_sim, base, cat_rows)
+  expect_equal(sum(prj$seats), 48)
+  expect_equal(prj$share[prj$code == "ERC"],
+               sum(test_sim$share[cat_rows, "ERC"] * base$valid[cat_rows]) / sum(base$valid[cat_rows]))
+  draws <- province_draws(test_sim, cat_rows)
+  expect_equal(dim(draws), c(200, length(test_sim$cols)))
+  expect_equal(ncol(seat_probs(test_sim, cat_rows)), max(draws))
+  # One province gives the same as before.
+  i <- match("08", base$cpro)
+  expect_equal(province_draws(test_sim, i), test_sim$sim_seats[, i, ], ignore_attr = TRUE)
+})

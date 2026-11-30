@@ -41,6 +41,8 @@ The joint lists keep all the votes of their members: they neither attract new vo
 
 Seats are allocated with the **D'Hondt** rule separately in each constituency, among lists with at least **3% of the valid vote** (blank votes included) in that constituency. The number of seats per province is that of 2023 with the two changes for 2026: **Madrid 38 (+1)** and **Cádiz 8 (−1)**. Applied to the actual 2023 vote and the 2023 seat distribution, the code reproduces the official allocation exactly.
 
+The map can also show **autonomous communities**: their seats and votes are those of their provinces added up, since seats are always allocated province by province.
+
 ### 4. Uncertainty: Monte Carlo
 
 The central projection is the single run without noise. Around it, the app simulates the election many times (1,000 by default) with two sources of error:

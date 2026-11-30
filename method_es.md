@@ -41,6 +41,8 @@ Las candidaturas conjuntas conservan todos los votos de sus miembros: ni atraen 
 
 Los escaños se asignan con la regla **D'Hondt** por separado en cada circunscripción, entre las candidaturas con al menos el **3% del voto válido** (votos en blanco incluidos) en esa circunscripción. El número de escaños por provincia es el de 2023 con los dos cambios de 2026: **Madrid 38 (+1)** y **Cádiz 8 (−1)**. Aplicado al voto real de 2023 y al reparto de escaños de 2023, el código reproduce exactamente la asignación oficial.
 
+El mapa también se puede ver por **comunidades autónomas**: sus escaños y votos son la suma de los de sus provincias, porque los escaños siempre se reparten provincia por provincia.
+
 ### 4. Incertidumbre: Monte Carlo
 
 La proyección central es la única ejecución sin ruido. A su alrededor, la aplicación simula las elecciones muchas veces (1.000 por defecto) con dos fuentes de error:
