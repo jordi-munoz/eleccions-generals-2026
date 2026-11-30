@@ -112,15 +112,22 @@ prob <- function(p) {
 # Table with one row per party. With `probs` (see seat_probs) each party's
 # seats are drawn as squares shaded by probability. `cpro` is the province the
 # table is about, if any. With `result` (the election results) there is no
-# interval column.
+# interval column. With `share29n` and `seats29n` columns in `df` (see
+# with_29n), the vote and seats are compared with the result of 29 November
+# instead of 2023.
 party_table <- function(df, lang, probs = NULL, show_p = FALSE, cpro = NULL, result = FALSE) {
   row_squares <- !is.null(probs)
-  df <- df[df$seats > 0 | df$seats23 > 0 | df$hi > 0 | df$share >= 0.01, ]
+  vs_29n <- "share29n" %in% names(df)
+  ref_seats <- if (vs_29n) df$seats29n else df$seats23
+  df <- df[df$seats > 0 | ref_seats > 0 | df$hi > 0 | df$share >= 0.01, ]
+  ref <- if (vs_29n) df$share29n else df$share23
+  ref_seats <- if (vs_29n) df$seats29n else df$seats23
   head <- tags$tr(
     tags$th(tr("th_party", lang)), tags$th(class = "num", tr("th_vote", lang)),
-    tags$th(class = "num", tr("th_vs23", lang)),
+    tags$th(class = "num", tr(if (vs_29n) "th_vs29n" else "th_vs23", lang)),
     if (row_squares) tags$th(tr("th_projected", lang)),
-    tags$th(class = "num", tr("th_seats", lang)), tags$th(class = "num", "2023"),
+    tags$th(class = "num", tr("th_seats", lang)),
+    tags$th(class = "num", if (vs_29n) tr("th_29n", lang) else "2023"),
     if (!result) tags$th(class = "num", tr("th_interval", lang)),
     if (show_p) tags$th(class = "num", tr("th_pseat", lang))
   )
@@ -129,15 +136,28 @@ party_table <- function(df, lang, probs = NULL, show_p = FALSE, cpro = NULL, res
     tags$tr(
       tags$td(chip(r$code, lang, cpro = cpro), " ", lab(r$code, lang, cpro)),
       tags$td(class = "num", fmt_num(100 * r$share, lang)),
-      tags$td(class = "num muted", signed(100 * (r$share - r$share23), lang)),
+      tags$td(class = "num muted", signed(100 * (r$share - ref[k]), lang)),
       if (row_squares) tags$td(class = "sqcell", prob_squares(r$code, probs[r$code, ], lang, cpro)),
       tags$td(class = "num strong", r$seats),
-      tags$td(class = "num muted", r$seats23),
+      tags$td(class = "num muted", ref_seats[k]),
       if (!result) tags$td(class = "num", interval(r$lo, r$hi)),
       if (show_p) tags$td(class = "num", prob(r$p_any))
     )
   })
   tags$table(class = "seat-table", tags$thead(head), tags$tbody(rows))
+}
+
+# Adds the result of 29 November (vote share and seats) to a summarise_seats()
+# table, nationally (i = NULL) or for province i, for party_table().
+with_29n <- function(df, i = NULL) {
+  if (is.null(i)) {
+    df$share29n <- res$nat_share[df$code]
+    df$seats29n <- colSums(res$seats)[df$code]
+  } else {
+    df$share29n <- res$votes[i, df$code] / res$valid[i]
+    df$seats29n <- res$seats[i, df$code]
+  }
+  df
 }
 
 # --- UI ----------------------------------------------------------------------
@@ -463,7 +483,10 @@ server <- function(input, output, session) {
     won <- df[df$seats > 0, ]
     tagList(
       div(class = "strip", lapply(seq_len(nrow(won)), function(k) squares(won$code[k], won$seats[k], 9, lang))),
-      party_table(df, lang, result = showing_results())
+      # A projection is compared with the result of 29 November; the result
+      # itself, with 2023.
+      if (showing_results()) party_table(df, lang, result = TRUE) else
+        tagList(party_table(with_29n(df), lang), p(class = "small text-muted mt-2", tr("vs29n_note_nat", lang)))
     )
   })
 
@@ -516,12 +539,13 @@ server <- function(input, output, session) {
         p(class = "small text-muted mt-2", last)
       ))
     }
+    # The projection is compared with what the party got here on 29 November.
+    df <- with_29n(summarise_seats(s, base, i), i)
     tagList(
-      party_table(summarise_seats(s, base, i), lang, probs = seat_probs(s, i),
-                  show_p = TRUE, cpro = selected()),
+      party_table(df, lang, probs = seat_probs(s, i), show_p = TRUE, cpro = selected()),
       tier_legend(lang),
       p(class = "small text-muted mt-2", tr("tier_note", lang)),
-      p(class = "small text-muted", last, tr("pseat_note", lang))
+      p(class = "small text-muted", last, tr("pseat_note", lang), tr("vs29n_note", lang))
     )
   })
 
